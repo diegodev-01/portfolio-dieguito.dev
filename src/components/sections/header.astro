@@ -1,0 +1,53 @@
+---
+import ScrambleText from "../ScrambleText.astro";
+---
+
+<header class="header">
+  <ScrambleText as="h1" text="WWW.DieGuiTO.DeV" class="hero-title" />
+  <div class="blink-line"></div>
+</header>
+
+<style>
+  :global(.hero-title) {
+    font-size: var(--font-size-large);
+    font-weight: bold;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    padding: 2rem;
+    background-color:
+      linear-gradient(to bottom, rgba(30, 34, 39, 0.9), rgba(30, 34, 39, 0.9)),
+      var(--background-color);
+  }
+
+  .blink-line::after {
+    content: "_";
+    font-size: var(--font-size-large);
+    display: inline-block;
+    color: var(--safelight, #f0583a);
+    animation: blink-line 1s steps(1, start) infinite;
+  }
+
+  @keyframes blink-line {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .noise {
+      animation: none;
+    }
+
+    .blink-line::after {
+      animation: none;
+      opacity: 1;
+    }
+  }
+</style>

@@ -1,0 +1,112 @@
+---
+interface Props {
+  text: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'a';
+  href?: string;
+  class?: string;
+  duration?: number;
+  hover?: boolean;
+}
+
+const {
+  text,
+  as: Tag = 'span',
+  href,
+  class: className = '',
+  duration = 550,
+  hover = true,
+} = Astro.props;
+---
+
+<Tag
+  {...(Tag === 'a' && href ? { href } : {})}
+  class:list={['scramble-text', className]}
+  data-scramble
+  data-text={text}
+  data-duration={duration}
+  data-hover={hover ? 'true' : 'false'}
+>
+  {text}
+</Tag>
+
+<script>
+  const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function scrambleText(el: HTMLElement, finalText: string, duration = 550) {
+    if (reducedMotion) {
+      el.textContent = finalText;
+      return;
+    }
+
+    const prevRaf = (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf;
+    if (prevRaf) cancelAnimationFrame(prevRaf);
+
+    if (!el.dataset.lockedWidth) {
+      el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+      el.dataset.lockedWidth = '1';
+    }
+
+    const start = performance.now();
+    const fps = 30;
+    const interval = 1000 / fps;
+    let lastTick = 0;
+
+    function frame(now: number) {
+      if (now - lastTick >= interval) {
+        lastTick = now;
+        const progress = Math.min((now - start) / duration, 1);
+        const revealed = Math.floor(progress * finalText.length);
+
+        let out = '';
+        for (let i = 0; i < finalText.length; i++) {
+          const ch = finalText[i];
+          if (ch === ' ' || ch === '\n') {
+            out += ch;
+          } else if (i < revealed) {
+            out += ch;
+          } else {
+            out += CHARS[(Math.random() * CHARS.length) | 0];
+          }
+        }
+        el.textContent = out;
+      }
+
+      if (performance.now() - start < duration) {
+        (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf =
+          requestAnimationFrame(frame);
+      } else {
+        el.textContent = finalText;
+        (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf = null;
+      }
+    }
+
+    (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf =
+      requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-scramble]').forEach((el) => {
+    if (el.dataset.scrambleInit) return;
+    el.dataset.scrambleInit = '1';
+
+    const text = (el.dataset.text || el.textContent || '').trim();
+    const duration = Number(el.dataset.duration) || 550;
+    const enableHover = el.dataset.hover !== 'false';
+    if (!text) return;
+
+    scrambleText(el, text, duration);
+
+    if (enableHover) {
+      const replay = () => scrambleText(el, text, Math.min(duration, 400));
+      el.addEventListener('mouseenter', replay);
+      el.addEventListener('focus', replay);
+    }
+  });
+</script>
+
+<style>
+  .scramble-text {
+    display: inline-block;
+    white-space: nowrap;
+  }
+</style>
