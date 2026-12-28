@@ -47,9 +47,9 @@ import Banner from "../Banner.astro";
     <div class="final-message">
       MADE WITH ♡ TO KEEP BUILDING{" "}
       <span class="circles-wrapper">
-        <div class="circle"></div>
-        <div class="circle"></div>
-        <div class="circle"></div>
+        <div class="circle yellow"></div>
+        <div class="circle green"></div>
+        <div class="circle red"></div>
       </span>
     </div>
     <div>
@@ -208,9 +208,17 @@ import Banner from "../Banner.astro";
     animation: pulse 1.5s infinite;
   }
 
+  .yellow {
+    background-color: #F1AE1B;
+  }
+  .green {
+    background-color: #59C837;
+  }
+  .red {
+    background-color: #E9524A;
+  }
+
   .final-credits {
-    /* 1fr | auto | 1fr keeps the middle item at the true center of the
-       screen, whatever the widths of the left and right items */
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     width: 100%;
@@ -242,6 +250,10 @@ import Banner from "../Banner.astro";
     text-decoration: none;
     transition:
       border-color var(--d-quick),
-      color var(--d-quick);
+      color var(--d-quick, 150ms) ease;
+  }
+
+  .get-back-up:hover {
+    color: var(--safelight, currentColor);
   }
 </style>

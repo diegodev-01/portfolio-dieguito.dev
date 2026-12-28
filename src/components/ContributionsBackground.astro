@@ -73,12 +73,10 @@ const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     animation: phase var(--cycle) linear infinite;
   }
 
-  /* Start the big phase half a cycle later so exactly one phase is visible. */
   .phase-big {
     animation-delay: calc(var(--cycle) / -2);
   }
 
-  /* Visible for ~46% of the cycle, then a short cross-fade (4% each side). */
   @keyframes phase {
     0%,
     46% {
@@ -105,8 +103,6 @@ const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     animation-direction: reverse;
   }
 
-  /* Same tile scaled so its 7 rows fill the screen height; --tile-w is
-       overridden so the scroll loop still moves exactly one (scaled) tile. */
   .band.big {
     --tile-w: calc(var(--ratio) * 100dvh);
     height: 100dvh;
