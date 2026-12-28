@@ -1,15 +1,219 @@
 ---
+const words = [
+  { text: "I'M", outline: false },
+  { text: "DIEGO", outline: true },
+  { text: "PEREZ", outline: true },
+];
 ---
 
-<section class="hero">
-  <div>
-    <h1 class="hero-title">I'M <span class="hero-name">DIEGO PEREZ</span></h1>
-    <p class="hero-description">I'm a passionate Cloud & infrastructure engineer and full-stack developer creating amazing experiences</p>
+<section class="hero" data-hero data-open="false">
+  <div class="hero-drawer" inert></div>
+
+  <!-- Separate from the drawer so name letters can sit between the panel
+       background and the cutout (see "Depth" in the styles). Slides in sync. -->
+  <div class="hero-cutout" id="hero-panel" data-hero-cutout inert>
+    <img
+      class="hero-photo"
+      src="/diego.png"
+      alt="Portrait of Diego Perez"
+      width="896"
+      height="896"
+      loading="lazy"
+      decoding="async"
+    />
+    <!-- On this layer so the cutout never covers the HUD. -->
+    <div class="hero-hud" aria-hidden="true">
+      <span class="hud-corner hud-corner--tl"></span>
+      <span class="hud-corner hud-corner--tr"></span>
+      <span class="hud-corner hud-corner--bl"></span>
+      <span class="hud-corner hud-corner--br"></span>
+      <span class="hud-reticle"></span>
+      <span class="hud-label hud-label--tl">01 // DIEGO_PEREZ.RAW</span>
+      <span class="hud-label hud-label--tr"><i class="hud-dot"></i>[SYS_ACTIVE]</span>
+      <span class="hud-label hud-label--side">DIEGO.P_2026.PNG</span>
+    </div>
+  </div>
+
+  <button
+    class="hero-tab"
+    type="button"
+    aria-controls="hero-panel"
+    aria-expanded="false"
+    data-hero-toggle
+  >
+    <span class="hero-tab-open">[ ABOUT ]</span>
+    <span class="hero-tab-close">[ CLOSE ]</span>
+  </button>
+
+  <div class="hero-content">
+    <h1 class="hero-title">
+      <button
+        class="hero-trigger"
+        type="button"
+        aria-label="I'm Diego Perez"
+        aria-controls="hero-panel"
+        aria-expanded="false"
+        data-hero-toggle
+      >
+        {
+          words.map((word, w) => (
+            <>
+              {w > 0 && " "}
+              <span class:list={["hero-word", { "is-outline": word.outline }]}>
+                {[...word.text].map((char, i) => {
+                  // Depth in the open state: outline letters go in front of the
+                  // cutout, solid ones behind it.
+                  const front = w === 2 || (w === 1 && i % 2 === 1);
+                  return (
+                    <span
+                      class:list={[
+                        "hero-letter",
+                        // In the open state, letters of the middle line (the
+                        // one crossing the face) alternate solid and outline.
+                        { "is-alt": w === 1 && i % 2 === 1 },
+                        front ? "is-front" : "is-back",
+                      ]}
+                    >
+                      <span class="hero-glyph">{char}</span>
+                      {/* Solid letters get a stroke-only copy above the cutout,
+                          so their outline stays visible where the face covers
+                          the fill. Hidden from assistive tech and selection. */}
+                      {!front && (
+                        <span class="hero-glyph hero-glyph--stroke" aria-hidden="true">
+                          {char}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+            </>
+          ))
+        }
+      </button>
+    </h1>
+    <div class="hero-aside">
+      <p class="hero-description">
+        I'm a passionate Cloud & infrastructure engineer and full-stack
+        developer creating amazing experiences
+      </p>
+      <span class="hero-tag" aria-hidden="true">[CLOUD_INFRA]</span>
+    </div>
   </div>
 </section>
 
+<script>
+  // FLIP: measure every letter (First), switch the layout, measure again
+  // (Last), then animate each letter from the old box to the new one (Invert,
+  // Play) with transforms only. Measuring the current on-screen boxes first
+  // makes it interruptible: toggling mid-animation starts from where things are.
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const running = new WeakMap<Element, Animation>();
+
+  function readDuration(hero: HTMLElement): number {
+    const raw = getComputedStyle(hero).getPropertyValue("--hero-dur").trim();
+    const value = parseFloat(raw);
+    return raw.endsWith("ms") ? value : value * 1000;
+  }
+
+  function setOpen(hero: HTMLElement, open: boolean): void {
+    if ((hero.dataset.open === "true") === open) return;
+
+    // Each letter is measured on its main glyph, and every glyph of the letter
+    // (fill + optional stroke copy) gets the same animation. The glyphs, not
+    // the letter, are transformed: a transformed letter would become a stacking
+    // context and pull its stroke copy back behind the cutout.
+    const letters = [...hero.querySelectorAll<HTMLElement>(".hero-letter")];
+    const aside = hero.querySelector<HTMLElement>(".hero-aside");
+    const items = letters.map((letter) => ({
+      measure: letter.querySelector<HTMLElement>(".hero-glyph") ?? letter,
+      targets: [...letter.querySelectorAll<HTMLElement>(".hero-glyph")],
+      isLetter: true,
+    }));
+    if (aside) items.push({ measure: aside, targets: [aside], isLetter: false });
+    const first = items.map((item) => item.measure.getBoundingClientRect());
+    for (const item of items) item.targets.forEach((el) => running.get(el)?.cancel());
+
+    hero.dataset.open = String(open);
+    hero.querySelector(".hero-drawer")?.toggleAttribute("inert", !open);
+    hero.querySelector("[data-hero-cutout]")?.toggleAttribute("inert", !open);
+    hero.querySelectorAll("[data-hero-toggle]").forEach((button) => {
+      button.setAttribute("aria-expanded", String(open));
+    });
+
+    if (reducedMotion.matches) return;
+
+    const duration = readDuration(hero);
+    const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+    items.forEach(({ measure, targets, isLetter }, i) => {
+      const last = measure.getBoundingClientRect();
+      const from = first[i];
+      if (!last.width || !last.height) return;
+      const dx = from.left - last.left;
+      const dy = from.top - last.top;
+      // Letters have line-height: 1, so box height == font size in both states
+      // and the height ratio is an exact, uniform text scale.
+      const scale = isLetter ? from.height / last.height : 1;
+
+      for (const el of targets) {
+        const start: Keyframe = { transform: `translate(${dx}px, ${dy}px) scale(${scale})` };
+        const end: Keyframe = { transform: "none" };
+        // Scaling also scales the outline; counter it so outlined glyphs keep a
+        // ~2px stroke while they travel. Solid glyphs (stroke 0) are left alone.
+        const stroke = isLetter ? parseFloat(getComputedStyle(el).webkitTextStrokeWidth) : 0;
+        if (stroke > 0) {
+          start.webkitTextStrokeWidth = `${stroke / scale}px`;
+          end.webkitTextStrokeWidth = `${stroke}px`;
+        }
+
+        const animation = el.animate([start, end], {
+          duration,
+          easing,
+          // A tiny stagger so the name reads as letters travelling, not one block.
+          delay: isLetter ? i * 12 : 40,
+          fill: "backwards",
+        });
+        running.set(el, animation);
+      }
+    });
+  }
+
+  function init(hero: HTMLElement): void {
+    if (hero.dataset.heroReady) return;
+    hero.dataset.heroReady = "1";
+    hero.querySelectorAll("[data-hero-toggle]").forEach((button) => {
+      button.addEventListener("click", () => setOpen(hero, hero.dataset.open !== "true"));
+    });
+  }
+
+  function initAll(): void {
+    document.querySelectorAll<HTMLElement>("[data-hero]").forEach(init);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    document
+      .querySelectorAll<HTMLElement>('[data-hero][data-open="true"]')
+      .forEach((hero) => setOpen(hero, false));
+  });
+</script>
+
 <style>
   .hero {
+    --hero-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --hero-dur: 750ms;
+    --panel: 58;
+    --panel-w: calc(var(--panel) * 1%);
+    --panel-cqw: calc(var(--panel) * 1cqw);
+
+    position: relative;
+    z-index: 0;
+    container-type: inline-size;
+    overflow-x: clip;
+
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -28,15 +232,394 @@
     letter-spacing: var(--track-base);
   }
 
-  .hero-name {
-    color: transparent;
-    -webkit-text-stroke: 2px var(--white-color);
-  }
-
   .hero-description {
     font: 200 var(--font-size-large) var(--f-archivo);
     margin-top: 1rem;
     text-align: center;
     max-width: 600px;
+  }
+
+  .hero-trigger {
+    all: unset;
+    cursor: pointer;
+  }
+
+  .hero-trigger:focus-visible,
+  .hero-tab:focus-visible {
+    outline: 1px dashed var(--safelight);
+    outline-offset: 6px;
+  }
+
+  .hero-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .hero-letter {
+    display: inline-block;
+    /* Anchors the stroke copy. No z-index or transform here, so the letter
+       never becomes a stacking context: its glyphs layer against the cutout. */
+    position: relative;
+    line-height: 1;
+    -webkit-text-stroke: 0 var(--white-color);
+    transition: color 400ms var(--hero-ease);
+  }
+
+  /* The glyphs are what the FLIP animation transforms. */
+  .hero-glyph {
+    display: inline-block;
+    position: relative;
+    transform-origin: 0 0;
+  }
+
+  /* Stroke-only copy, exactly over the fill glyph. Invisible until opened. */
+  .hero-glyph--stroke {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: transparent;
+    -webkit-text-stroke: 2px transparent;
+    pointer-events: none;
+    user-select: none;
+    transition: -webkit-text-stroke-color 400ms var(--hero-ease);
+  }
+
+  .is-outline .hero-letter {
+    color: transparent;
+    -webkit-text-stroke-width: 2px;
+  }
+
+  .hero-tag {
+    display: none;
+    font: 500 var(--font-size-small) var(--f-mono);
+    letter-spacing: var(--track-small);
+    color: var(--safelight);
+  }
+
+  .hero-drawer,
+  .hero-cutout {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: var(--panel-w);
+    overflow: hidden;
+    transform: translateX(-100%);
+    transition: transform var(--hero-dur) var(--hero-ease);
+  }
+
+  .hero-drawer {
+    background:
+      radial-gradient(ellipse 55% 45% at 50% 38%, rgb(255 255 255 / 0.07), transparent 70%),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
+      #0c0d0f;
+  }
+
+  .hero-cutout {
+    pointer-events: none;
+  }
+
+  /* Depth, back to front: drawer, solid fills, cutout, outlines (outline
+     letters and the stroke copies of the solid ones). */
+  .hero-drawer { z-index: 0; }
+  .is-back > .hero-glyph { z-index: 1; }
+  .hero-cutout { z-index: 2; }
+  .is-front > .hero-glyph,
+  .is-back > .hero-glyph--stroke { z-index: 3; }
+
+  .hero-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+    filter: grayscale(1) contrast(1.35) brightness(0.85);
+    transform: scale(1.12);
+    transition: transform calc(var(--hero-dur) * 1.4) var(--hero-ease);
+  }
+
+  .hero-hud {
+    position: absolute;
+    /* Leave room for the fixed header at the top. */
+    inset: 6.5rem 1.5rem 1.5rem;
+    pointer-events: none;
+    font: 500 0.7rem var(--f-mono);
+    letter-spacing: var(--track-small);
+    color: rgb(255 255 255 / 0.75);
+    opacity: 0;
+    transition: opacity 300ms linear;
+  }
+
+  .hud-corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 0 solid rgb(255 255 255 / 0.8);
+  }
+  .hud-corner--tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+  .hud-corner--tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+  .hud-corner--bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+  .hud-corner--br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+  /* Small crosshair just above the face. */
+  .hud-reticle {
+    position: absolute;
+    left: 50%;
+    top: 12%;
+    width: 18px;
+    height: 18px;
+    translate: -50% 0;
+    background:
+      linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+      linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+    opacity: 0.6;
+  }
+
+  .hud-label {
+    position: absolute;
+    white-space: nowrap;
+  }
+  .hud-label--tl { top: 0.75rem; left: 2rem; }
+  .hud-label--tr { top: 0.75rem; right: 2rem; display: flex; align-items: center; gap: 0.5rem; }
+  .hud-label--side {
+    top: 50%;
+    right: 0.25rem;
+    writing-mode: vertical-rl;
+    translate: 0 -50%;
+  }
+
+  .hud-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--safelight);
+    animation: hud-blink 1.2s steps(1, start) infinite;
+  }
+
+  @keyframes hud-blink {
+    50% { opacity: 0; }
+  }
+
+  .hero-tab {
+    all: unset;
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: 4;
+    padding: 1rem 0.5rem;
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font: 500 var(--font-size-small) var(--f-mono);
+    letter-spacing: var(--track-small);
+    color: var(--paper);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-left: 0;
+    background: rgb(30 34 39 / 0.6);
+    cursor: pointer;
+    transform: translate(0, -50%);
+    transition:
+      transform var(--hero-dur) var(--hero-ease),
+      color var(--d-quick),
+      border-color var(--d-quick);
+  }
+
+  .hero-tab:hover {
+    color: var(--safelight);
+    border-color: var(--safelight);
+  }
+
+  .hero-tab-close,
+  .hero-tab[aria-expanded="true"] .hero-tab-open {
+    display: none;
+  }
+
+  .hero-tab[aria-expanded="true"] .hero-tab-close {
+    display: inline;
+  }
+
+  /* ---------- Open state ---------- */
+
+  .hero[data-open="true"] {
+    display: grid;
+    grid-template-columns: var(--panel-w) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+
+  /* Title and subtitle become grid items of the hero. */
+  .hero[data-open="true"] .hero-content {
+    display: contents;
+  }
+
+  .hero[data-open="true"] .hero-title {
+    grid-area: 1 / 1;
+    align-self: end;
+    /* Positioned without z-index: it must not create a stacking context, or
+       its letters couldn't sit on both sides of the cutout. */
+    position: relative;
+    padding: 0 2.5rem 3rem;
+    /* Sized so the widest line (DIEGO) spans the panel. */
+    font-size: min(calc((var(--panel-cqw) - 5rem) / 4.5), 24vh);
+    letter-spacing: -0.01em;
+  }
+
+  .hero[data-open="true"] .hero-word {
+    display: block;
+  }
+
+  .hero[data-open="true"] .hero-word + .hero-word {
+    margin-top: -0.08em;
+  }
+
+  .hero[data-open="true"] .hero-letter {
+    color: var(--white-color);
+    -webkit-text-stroke-width: 0;
+  }
+
+  .hero[data-open="true"] .is-outline .hero-letter,
+  .hero[data-open="true"] .hero-letter.is-alt {
+    color: transparent;
+    -webkit-text-stroke-width: 2px;
+  }
+
+  /* The middle line alternates: its even letters are solid. */
+  .hero[data-open="true"] .hero-word:nth-child(2) .hero-letter:not(.is-alt) {
+    color: var(--white-color);
+    -webkit-text-stroke-width: 0;
+  }
+
+  .hero[data-open="true"] .hero-glyph--stroke {
+    -webkit-text-stroke-color: var(--white-color);
+  }
+
+  /* Outline letters float over the cutout; let clicks pass through them. */
+  .hero[data-open="true"] .hero-letter.is-front {
+    pointer-events: none;
+  }
+
+  .hero[data-open="true"] .hero-aside {
+    position: relative;
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-inline: 3rem;
+  }
+
+  .hero[data-open="true"] .hero-tag {
+    display: inline-block;
+    animation: hero-fade-up 500ms var(--hero-ease) 350ms backwards;
+  }
+
+  .hero[data-open="true"] .hero-drawer,
+  .hero[data-open="true"] .hero-cutout {
+    transform: none;
+  }
+
+  .hero[data-open="true"] .hero-photo {
+    transform: none;
+  }
+
+  .hero[data-open="true"] .hero-hud {
+    opacity: 1;
+    transition-delay: calc(var(--hero-dur) * 0.5);
+  }
+
+  /* The tab rides along on the panel's right edge. */
+  .hero[data-open="true"] .hero-tab {
+    transform: translate(var(--panel-cqw), -50%);
+  }
+
+  @keyframes hero-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /* ---------- Mobile: panel on top at full width, subtitle below ---------- */
+
+  @media (max-width: 768px) {
+    .hero {
+      --panel-h: 68svh;
+    }
+
+    /* Keep the closed tab clear of the centered text. */
+    .hero-tab {
+      top: 85%;
+    }
+
+    .hero-drawer,
+    .hero-cutout {
+      width: 100%;
+      bottom: auto;
+      height: var(--panel-h);
+    }
+
+    .hero-hud {
+      inset: 6rem 1rem 1rem;
+    }
+
+    .hud-label--side {
+      display: none;
+    }
+
+    /* Not enough width for both top labels on one line: stack them. */
+    .hud-label--tr {
+      top: 2rem;
+      left: 2rem;
+      right: auto;
+    }
+
+    .hero[data-open="true"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--panel-h) auto;
+      align-content: start;
+    }
+
+    .hero[data-open="true"] .hero-title {
+      grid-area: 1 / 1;
+      padding: 0 1.25rem 1.5rem;
+      font-size: min(calc((100cqw - 2.5rem) / 4.5), 13svh);
+    }
+
+    .hero[data-open="true"] .hero-aside {
+      grid-area: 2 / 1;
+      /* Clears the tab on the left edge; symmetric so the text stays centered. */
+      padding: 2.5rem 3.25rem;
+    }
+
+    /* At full width the shoulders cover the whole title area, so solid
+       letters behind the cutout would disappear. Bring them to the front. */
+    .is-back > .hero-glyph {
+      z-index: 3;
+    }
+
+    /* The fill is already in front, so the stroke copy isn't needed. */
+    .hero-glyph--stroke {
+      display: none;
+    }
+
+    /* The panel is full width, so the tab stays on the left edge. */
+    .hero[data-open="true"] .hero-tab {
+      transform: translate(0, -50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-drawer,
+    .hero-cutout,
+    .hero-photo,
+    .hero-hud,
+    .hero-tab,
+    .hero-letter,
+    .hero-glyph--stroke {
+      transition: none;
+    }
+
+    .hero[data-open="true"] .hero-tag,
+    .hud-dot {
+      animation: none;
+    }
   }
 </style>
