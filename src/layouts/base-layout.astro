@@ -2,6 +2,7 @@
 import "../shared/globals.css";
 import Header from "../components/sections/header.astro";
 import Footer from "../components/sections/footer.astro";
+import ContributionsBackground from "../components/ContributionsBackground.astro";
 
 interface Props {
   title: string;
@@ -30,6 +31,7 @@ const { title } = Astro.props;
     <title>{title}</title>
   </head>
   <body>
+    <ContributionsBackground user="torvalds" />
     <div class="noise"></div>
     <Header />
     <Footer />

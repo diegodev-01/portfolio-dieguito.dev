@@ -1,0 +1,91 @@
+---
+import { getContributions } from "../shared/lib/utils/github";
+
+interface Props {
+  user: string;
+  bands?: number;
+}
+
+const { user, bands = 14 } = Astro.props;
+
+const CELL = 12;
+const GAP = 4;
+const STEP = CELL + GAP;
+const DURATION = 120;
+
+const COLORS = [
+  "rgba(236,234,228,0.015)",
+  "rgba(236,234,228,0.04)",
+  "rgba(236,234,228,0.07)",
+  "rgba(236,234,228,0.1)",
+  "rgba(240,88,58,0.28)",
+];
+
+const weeks = await getContributions(user);
+const width = weeks.length * STEP;
+const height = 7 * STEP;
+
+const rects = weeks
+  .flatMap((days, w) =>
+    days.map(
+      (level, d) =>
+        `<rect x="${w * STEP}" y="${d * STEP}" width="${CELL}" height="${CELL}" rx="2" fill="${COLORS[level] ?? COLORS[0]}"/>`,
+    ),
+  )
+  .join("");
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${rects}</svg>`;
+const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+---
+
+<div
+  class="contributions-bg"
+  aria-hidden="true"
+  style={`--tile: ${tile}; --tile-w: ${width}px; --tile-h: ${height}px; --duration: ${DURATION}s;`}
+>
+  {
+    Array.from({ length: bands }, (_, i) => (
+      <div
+        class:list={["band", { reverse: i % 2 === 1 }]}
+        style={`animation-delay: -${(i * DURATION) / bands}s;`}
+      />
+    ))
+  }
+</div>
+
+<style>
+  .contributions-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.45;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .band {
+    width: calc(100% + var(--tile-w));
+    height: var(--tile-h);
+    background: var(--tile) repeat-x;
+    will-change: transform;
+    animation: scroll var(--duration) linear infinite;
+  }
+
+  .band.reverse {
+    animation-direction: reverse;
+  }
+
+  @keyframes scroll {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-1 * var(--tile-w)));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .band {
+      animation: none;
+    }
+  }
+</style>

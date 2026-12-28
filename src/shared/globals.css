@@ -30,9 +30,12 @@ html {
   margin: 0;
   padding: 0;
   font-family: archivo, sans-serif;
-  background-color: var(--background-color);
   color: var(--white-color);
   height: 100%;
+}
+
+html {
+  background-color: var(--background-color);
 }
 
 *,
@@ -56,8 +59,8 @@ main {
   inset: -50%;
   pointer-events: none;
   z-index: 9999;
-  opacity: 1;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='0.118' intercept='0'/><feFuncG type='linear' slope='0.133' intercept='0'/><feFuncB type='linear' slope='0.153' intercept='0'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.45;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='1' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='0.118' intercept='0'/><feFuncG type='linear' slope='0.133' intercept='0'/><feFuncB type='linear' slope='0.153' intercept='0'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   background-size: 160px 160px;
   will-change: transform;
   animation: tv 0.4s steps(6) infinite;
