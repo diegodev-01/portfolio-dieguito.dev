@@ -1,0 +1,58 @@
+---
+const navlist = [
+  { href: "#Menu", label: "Menu • Index" },
+  { href: "#init", label: "Init • Pilot" },
+  { href: "#about", label: "About • Voice Over" },
+  { href: "#portfolio", label: "Portfolio • The Reel" },
+  { href: "#blog", label: "Blog • NoteBook" },
+  { href: "#stack", label: "Stack • Credits" },
+  { href: "#contact", label: "Contact" },
+];
+---
+
+<nav class="navbar">
+  <ul>
+    {navlist.map((item) => (
+      <li class="nav-item">
+        <a href={item.href} class="link">
+          {item.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  .navbar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: var(--navbar-width);
+    height: 100%;
+    display: flex;
+    border-left: 1px solid var(--ghost);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+
+  .link {
+    display: block;
+    padding: 0.5rem 1rem;
+    color: var(--white-color);
+    text-decoration: none;
+    font-family: var(--f-mono);
+    font-weight: 500;
+    font-size: var(--font-size-small);
+    transition: color var(--d-quick) ease-in-out;
+  }
+
+  .link:hover {
+    color: var(--safelight);
+  }
+
+  .nav-item {
+    margin: 0.5rem 0;
+    list-style: none;
+  }
+</style>
