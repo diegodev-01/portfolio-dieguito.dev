@@ -1,0 +1,59 @@
+---
+const { content } = Astro.props;
+---
+
+<article class="text-box">{content ?? <slot />}</article>
+
+<style>
+  @property --bk {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 10px;
+  }
+
+  @property --corner {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: rgba(255, 255, 255, 0.35);
+  }
+
+  .text-box {
+    width: fit-content;
+    --hair-strong: rgba(255, 255, 255, 0.35);
+    --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --bk: 10px;
+    --corner: var(--hair-strong);
+
+    padding: 0.75rem 1rem;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    background:
+      /* Superior izquierda */
+      linear-gradient(var(--corner), var(--corner)) left top / var(--bk) 1px
+        no-repeat,
+      linear-gradient(var(--corner), var(--corner)) left top / 1px var(--bk)
+        no-repeat,
+      /* Superior derecha */ linear-gradient(var(--corner), var(--corner)) right
+        top / var(--bk) 1px no-repeat,
+      linear-gradient(var(--corner), var(--corner)) right top / 1px var(--bk)
+        no-repeat,
+      /* Inferior izquierda */ linear-gradient(var(--corner), var(--corner))
+        left bottom / var(--bk) 1px no-repeat,
+      linear-gradient(var(--corner), var(--corner)) left bottom / 1px var(--bk)
+        no-repeat,
+      /* Inferior derecha */ linear-gradient(var(--corner), var(--corner)) right
+        bottom / var(--bk) 1px no-repeat,
+      linear-gradient(var(--corner), var(--corner)) right bottom / 1px var(--bk)
+        no-repeat;
+
+    transition:
+      --bk 320ms var(--ease-snap),
+      --corner 200ms linear;
+  }
+
+  .text-box:hover {
+    --bk: 16px;
+    --corner: #ffffff;
+  }
+</style>

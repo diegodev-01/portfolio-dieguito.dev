@@ -1,0 +1,49 @@
+---
+interface Props {
+  title: string;
+  position?: "left" | "center" | "right";
+}
+
+const { title, position = "center" } = Astro.props;
+---
+
+<div class="banner-box">
+  <p class={`banner-title position-${position}`}>
+    {title}
+  </p>
+</div>
+
+<style>
+  .banner-box {
+    width: 100%;
+    overflow: hidden;
+    padding: 2rem;
+  }
+
+  .banner-title {
+    display: flex;
+    align-items: center;
+    font-weight: 900;
+    font-size: var(--font-size-special);
+    font-stretch: 125%;
+    letter-spacing: var(--track-none);
+    user-select: none;
+    pointer-events: none;
+    white-space: nowrap;
+    color: transparent;
+    paint-order: stroke;
+    -webkit-text-stroke: 1.5px var(--ghost);
+  }
+
+  .position-left {
+    justify-content: flex-start;
+  }
+
+  .position-center {
+    justify-content: center;
+  }
+
+  .position-right {
+    justify-content: flex-end;
+  }
+</style>
