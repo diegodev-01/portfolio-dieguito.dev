@@ -12,12 +12,16 @@ const CELL = 12;
 const GAP = 4;
 const STEP = CELL + GAP;
 const DURATION = 120;
+// "Big line" phase: one band of the graph scaled to fill the screen height.
+const BIG_DURATION = 300;
+// Seconds each phase stays on screen before cross-fading to the other one.
+const PHASE = 25;
 
 const COLORS = [
   "rgba(236,234,228,0.015)",
-  "rgba(236,234,228,0.04)",
-  "rgba(236,234,228,0.07)",
-  "rgba(236,234,228,0.1)",
+  "rgba(107, 70, 60, 0.28)",
+  "rgba(240,88,08,0.08)",
+  "rgba(167, 109, 78, 0.28)",
   "rgba(240,88,58,0.28)",
 ];
 
@@ -40,16 +44,19 @@ const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 <div
   class="contributions-bg"
   aria-hidden="true"
-  style={`--tile: ${tile}; --tile-w: ${width}px; --tile-h: ${height}px; --duration: ${DURATION}s;`}
+  style={`--tile: ${tile}; --tile-w: ${width}px; --tile-h: ${height}px; --ratio: ${width / height}; --duration: ${DURATION}s; --big-duration: ${BIG_DURATION}s; --cycle: ${PHASE * 2}s;`}
 >
-  {
-    Array.from({ length: bands }, (_, i) => (
+  <div class="phase phase-bands">
+    {Array.from({ length: bands }, (_, i) => (
       <div
         class:list={["band", { reverse: i % 2 === 1 }]}
         style={`animation-delay: -${(i * DURATION) / bands}s;`}
       />
-    ))
-  }
+    ))}
+  </div>
+  <div class="phase phase-big">
+    <div class="band big"></div>
+  </div>
 </div>
 
 <style>
@@ -57,9 +64,35 @@ const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     position: fixed;
     inset: 0;
     z-index: -1;
-    opacity: 0.45;
+    opacity: 0.25;
     overflow: hidden;
     pointer-events: none;
+  }
+
+  .phase {
+    position: absolute;
+    inset: 0;
+    animation: phase var(--cycle) linear infinite;
+  }
+
+  /* Start the big phase half a cycle later so exactly one phase is visible. */
+  .phase-big {
+    animation-delay: calc(var(--cycle) / -2);
+  }
+
+  /* Visible for ~46% of the cycle, then a short cross-fade (4% each side). */
+  @keyframes phase {
+    0%,
+    46% {
+      opacity: 1;
+    }
+    50%,
+    96% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
   }
 
   .band {
@@ -74,6 +107,15 @@ const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     animation-direction: reverse;
   }
 
+  /* Same tile scaled so its 7 rows fill the screen height; --tile-w is
+       overridden so the scroll loop still moves exactly one (scaled) tile. */
+  .band.big {
+    --tile-w: calc(var(--ratio) * 100dvh);
+    height: 100dvh;
+    background-size: var(--tile-w) 100%;
+    animation-duration: var(--big-duration);
+  }
+
   @keyframes scroll {
     from {
       transform: translateX(0);
@@ -84,8 +126,13 @@ const tile = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .band {
+    .band,
+    .phase {
       animation: none;
+    }
+
+    .phase-big {
+      display: none;
     }
   }
 </style>
