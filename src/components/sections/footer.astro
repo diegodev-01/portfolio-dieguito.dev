@@ -1,6 +1,7 @@
 ---
 import TextBox from "../TextBox.astro";
 import Banner from "../Banner.astro";
+import Parallax from "../Parallax.astro";
 ---
 
 <footer class="end-credits">
@@ -41,7 +42,15 @@ import Banner from "../Banner.astro";
       </div>
     </TextBox>
   </div>
-  <Banner title="DIEGODEV-01" position="left" />
+  <Parallax
+    class="end-banner"
+    speed={0.15}
+    axis="y"
+    direction="reverse"
+    clamp={200}
+  >
+    <Banner title="DIEGODEV-01" position="left" />
+  </Parallax>
   <article class="final-credits">
     <div>DIEGO PEREZ / FRONTEND DEVELOPER / 2026</div>
     <div class="final-message">
@@ -63,14 +72,19 @@ import Banner from "../Banner.astro";
 <style>
   .end-credits {
     margin-top: auto;
+    /* The banner's parallax transform can push it past the footer; clip it so
+       it never adds scrollable space below the page. */
+    overflow: clip;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
     justify-items: center;
   }
 
+  /* The parallax layer (not .banner-box, which is now inside it) is the grid
+     item that shares the cell with the content. */
   .end-credits-section,
-  .end-credits :global(.banner-box) {
+  .end-credits :global(.end-banner) {
     grid-area: 1 / 1;
   }
 
@@ -79,7 +93,8 @@ import Banner from "../Banner.astro";
     z-index: 1;
   }
 
-  .end-credits :global(.banner-box) {
+  .end-credits :global(.end-banner) {
+    width: 100%;
     align-self: end;
     z-index: 0;
     pointer-events: none;
@@ -209,13 +224,13 @@ import Banner from "../Banner.astro";
   }
 
   .yellow {
-    background-color: #F1AE1B;
+    background-color: #f1ae1b;
   }
   .green {
-    background-color: #59C837;
+    background-color: #59c837;
   }
   .red {
-    background-color: #E9524A;
+    background-color: #e9524a;
   }
 
   .final-credits {

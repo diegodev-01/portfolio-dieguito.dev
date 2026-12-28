@@ -1,0 +1,41 @@
+---
+import type { ParallaxOptions } from "../shared/lib/parallax/types";
+import { optionsToDataAttributes } from "../shared/lib/parallax/options";
+
+interface Props extends ParallaxOptions {
+  class?: string;
+  /** Clip the moving content to the layer's box so it never overlaps neighbors. */
+  clip?: boolean;
+}
+
+const { class: className, clip = false, ...options } = Astro.props;
+---
+
+<parallax-layer
+  class:list={["parallax-layer", { "parallax-clip": clip }, className]}
+  {...optionsToDataAttributes(options)}
+>
+  <div class="parallax-target" data-parallax-target>
+    <slot />
+  </div>
+</parallax-layer>
+
+<script>
+  import { defineParallaxLayer } from "../shared/lib/parallax/element";
+  defineParallaxLayer();
+</script>
+
+<style>
+  /* The layer keeps its normal place in the layout; only the target moves. */
+  .parallax-layer {
+    display: block;
+  }
+
+  .parallax-clip {
+    overflow: clip;
+  }
+
+  .parallax-target {
+    will-change: transform;
+  }
+</style>

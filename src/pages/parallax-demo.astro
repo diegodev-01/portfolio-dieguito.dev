@@ -1,0 +1,87 @@
+---
+// Example usage of <Parallax>. Safe to delete; nothing else depends on this page.
+import BaseLayout from "../layouts/base-layout.astro";
+import Parallax from "../components/Parallax.astro";
+import Banner from "../components/Banner.astro";
+---
+
+<BaseLayout title="Parallax demo">
+  <!-- Hero: the title drifts slower than the page. `clip` keeps it inside the
+       hero box, so it never overlaps the next section. -->
+  <section class="hero">
+    <Parallax speed={0.35} clamp={160} clip class="hero-layer">
+      <p class="hero-title">PARALLAX</p>
+    </Parallax>
+  </section>
+
+  <section class="spacer"><p>Scroll</p></section>
+
+  <!-- Banner: an existing component, wrapped without changing it. -->
+  <Parallax speed={0.15} axis="y" direction="reverse" clamp={200}>
+    <Banner title="DIEGODEV-01" position="center" />
+  </Parallax>
+
+  <section class="spacer"><p>Keep going</p></section>
+
+  <!-- Car: drives sideways as the road scrolls through the viewport. The road
+       has a fixed height, so the layout below never moves. -->
+  <section class="road">
+    <Parallax speed={0.6} axis="x" direction="reverse" clamp={420} class="car-layer">
+      <span class="car" role="img" aria-label="car">🚗</span>
+    </Parallax>
+  </section>
+
+  <section class="spacer"><p>End</p></section>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    place-items: center;
+    height: 70vh;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-weight: 900;
+    font-size: var(--font-size-special);
+    font-stretch: 125%;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--paper);
+  }
+
+  .hero :global(.hero-layer) {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .spacer {
+    display: grid;
+    place-items: center;
+    height: 60vh;
+    font-family: var(--f-mono);
+    color: var(--paper);
+  }
+
+  .road {
+    position: relative;
+    height: 10rem;
+    overflow: clip;
+    border-block: 1px dashed var(--paper);
+  }
+
+  .road :global(.car-layer) {
+    display: grid;
+    place-items: center;
+    height: 100%;
+  }
+
+  .car {
+    display: inline-block;
+    font-size: 5rem;
+    /* The emoji faces left; flip it to drive right. */
+    transform: scaleX(-1);
+  }
+</style>
