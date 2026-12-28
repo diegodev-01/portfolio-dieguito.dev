@@ -42,29 +42,48 @@ import Banner from "../Banner.astro";
     </TextBox>
   </div>
   <Banner title="DIEGODEV-01" position="left" />
-  <!-- <article>
-    <div class="final-credits">
-      HOSTED WITH ♡ BY DIEGO PEREZ TO KEEP BUILDING{" "}
+  <article class="final-credits">
+    <div>DIEGO PEREZ / FRONTEND DEVELOPER / 2026</div>
+    <div class="final-message">
+      MADE WITH ♡ TO KEEP BUILDING{" "}
       <span class="circles-wrapper">
         <div class="circle"></div>
         <div class="circle"></div>
         <div class="circle"></div>
       </span>
     </div>
-  </article> -->
+    <div>
+      <a href="" class="get-back-up">
+        VOLVER ARRIBA ⬆
+      </a>
+    </div>
+  </article>
 </footer>
 
 <style>
   .end-credits {
-    display: flex;
-    flex-direction: column;
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    gap: 4rem;
+    justify-items: center;
   }
 
-  /* .end-credits :global(.banner-title) {
-    position: static;
-  } */
+  .end-credits-section,
+  .end-credits :global(.banner-box) {
+    grid-area: 1 / 1;
+  }
+
+  .end-credits-section {
+    position: relative;
+    z-index: 1;
+  }
+
+  .end-credits :global(.banner-box) {
+    align-self: end;
+    z-index: 0;
+    pointer-events: none;
+  }
 
   .social-wrapper {
     display: flex;
@@ -90,7 +109,7 @@ import Banner from "../Banner.astro";
     width: 100%;
     justify-content: space-evenly;
     align-items: center;
-    margin-block: auto;
+    margin-bottom: 10rem;
   }
 
   .end-credits_social {
@@ -190,12 +209,39 @@ import Banner from "../Banner.astro";
   }
 
   .final-credits {
+    /* 1fr | auto | 1fr keeps the middle item at the true center of the
+       screen, whatever the widths of the left and right items */
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    width: 100%;
+    padding-inline: 2.5rem;
     font:
-      var(--font-size-base) var(--f-mono),
+      var(--font-size-small) var(--f-mono),
       sans-serif;
     color: var(--paper);
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .final-credits > :last-child {
+    justify-self: end;
+  }
+
+  .final-message {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  .get-back-up {
+    font:
+      var(--font-size-small) var(--f-mono),
+      sans-serif;
+    color: var(--paper);
+    text-decoration: none;
+    transition:
+      border-color var(--d-quick),
+      color var(--d-quick);
   }
 </style>
