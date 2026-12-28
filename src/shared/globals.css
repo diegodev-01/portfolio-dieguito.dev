@@ -11,6 +11,7 @@
   --safelight: #f0583a;
   --background-color: #1e2227;
   --white-color: #fff;
+  --black-color: #000;
   --paper: #f5f5f56c;
   --ghost: rgb(236 234 228 / 0.085);
   /*------- Font Sizes -------*/
@@ -42,6 +43,29 @@ html {
 *::before,
 *::after {
   box-sizing: border-box;
+}
+/* 1. Base para todo lo demás */
+*::selection {
+  background-color: var(--safelight);
+  color: var(--black-color);
+}
+
+/* 2. Encabezados */
+:is(h1, h2, h3, h4, h5, h6)::selection {
+  background-color: var(--white-color);
+  color: var(--safelight);
+}
+
+/* 3. Párrafos */
+p::selection {
+  background-color: var(--white-color);
+  color: var(--black-color);
+}
+
+/* 4. Enlaces (se mantiene por encima de *::selection) */
+a::selection {
+  background-color: var(--safelight);
+  color: var(--black-color);
 }
 
 body {
