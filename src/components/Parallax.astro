@@ -4,14 +4,17 @@ import { optionsToDataAttributes } from "../shared/lib/parallax/options";
 
 interface Props extends ParallaxOptions {
   class?: string;
+  /** Goes on the layer box, which never moves, so it's a stable anchor target. */
+  id?: string;
   /** Clip the moving content to the layer's box so it never overlaps neighbors. */
   clip?: boolean;
 }
 
-const { class: className, clip = false, ...options } = Astro.props;
+const { class: className, id, clip = false, ...options } = Astro.props;
 ---
 
 <parallax-layer
+  id={id}
   class:list={["parallax-layer", { "parallax-clip": clip }, className]}
   {...optionsToDataAttributes(options)}
 >

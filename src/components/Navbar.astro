@@ -1,4 +1,7 @@
 ---
+// Right-edge rail: INDEX menu (top), scroll ruler + progress (middle) and a
+// timecode that follows scroll (bottom). Links whose target isn't on the page
+// yet are shown as "SOON" and disabled at runtime (see the script).
 const navlist = [
   { href: "#Menu", label: "Menu • Index" },
   { href: "#init", label: "Init • Pilot" },
@@ -8,19 +11,298 @@ const navlist = [
   { href: "#stack", label: "Stack • Credits" },
   { href: "#contact", label: "Contact" },
 ];
+
+// "Init • Pilot" -> title "Init", subtitle "Pilot".
+const items = navlist.map((item, i) => {
+  const [title, subtitle] = item.label.split(" • ");
+  return { ...item, title, subtitle, number: String(i + 1).padStart(2, "0") };
+});
 ---
 
-<nav class="navbar">
-  <ul>
-    {navlist.map((item) => (
-      <li class="nav-item">
-        <a href={item.href} class="link">
-          {item.label}
-        </a>
-      </li>
-    ))}
-  </ul>
+<nav class="navbar" aria-label="Site" data-rail>
+  <button
+    class="rail-index"
+    type="button"
+    aria-expanded="false"
+    aria-controls="nav-index"
+    data-rail-toggle
+  >
+    <span class="rail-index-icon" aria-hidden="true"></span>
+    <span class="rail-index-label">INDEX</span>
+  </button>
+
+  <div class="rail-track" data-rail-track>
+    <!-- Ruler of dots; the lit copy is revealed dot by dot as you scroll. -->
+    <div class="rail-dots" aria-hidden="true"></div>
+    <div class="rail-lit" aria-hidden="true" data-rail-lit>
+      <div class="rail-dots rail-dots--lit" data-rail-lit-inner></div>
+    </div>
+    <span class="rail-head" aria-hidden="true" data-rail-head></span>
+    <!-- One clickable point per scene that exists on the page (filled by the script). -->
+    <ul class="rail-markers" aria-label="Scenes" data-rail-markers></ul>
+  </div>
+
+  <p class="rail-timecode" aria-hidden="true" data-rail-timecode>00:00:00:00</p>
+
+  <div class="index-backdrop" data-rail-backdrop></div>
+
+  <div class="index-panel" id="nav-index" inert data-rail-panel>
+    <p class="index-heading">
+      <span>INDEX</span>
+      <span>{String(items.length).padStart(2, "0")} SCENES</span>
+    </p>
+    <ul>
+      {items.map((item) => (
+        <li class="nav-item">
+          <a href={item.href} class="link" data-rail-link>
+            <span class="link-number">{item.number}</span>
+            <span class="link-title">{item.title}</span>
+            {item.subtitle && <span class="link-subtitle">{item.subtitle}</span>}
+            <span class="link-soon" aria-hidden="true">SOON</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
 </nav>
+
+<script>
+  // Timecode readout: the page is treated as a reel of this length.
+  const REEL_SECONDS = 180;
+  const FPS = 24;
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let controller: AbortController | null = null;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  function toTimecode(progress: number): string {
+    const frames = Math.round(progress * REEL_SECONDS * FPS);
+    const f = frames % FPS;
+    const totalSeconds = Math.floor(frames / FPS);
+    const s = totalSeconds % 60;
+    const m = Math.floor(totalSeconds / 60) % 60;
+    const h = Math.floor(totalSeconds / 3600);
+    return `${pad(h)}:${pad(m)}:${pad(s)}:${pad(f)}`;
+  }
+
+  function init(): void {
+    // Re-running (e.g. astro:page-load after a client navigation) drops the
+    // previous listeners first, so they never pile up.
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+
+    const rail = document.querySelector<HTMLElement>("[data-rail]");
+    if (!rail) return;
+    const toggle = rail.querySelector<HTMLButtonElement>("[data-rail-toggle]")!;
+    const panel = rail.querySelector<HTMLElement>("[data-rail-panel]")!;
+    const backdrop = rail.querySelector<HTMLElement>("[data-rail-backdrop]")!;
+    const track = rail.querySelector<HTMLElement>("[data-rail-track]")!;
+    const lit = rail.querySelector<HTMLElement>("[data-rail-lit]")!;
+    const litInner = rail.querySelector<HTMLElement>("[data-rail-lit-inner]")!;
+    const head = rail.querySelector<HTMLElement>("[data-rail-head]")!;
+    const markers = rail.querySelector<HTMLElement>("[data-rail-markers]")!;
+    const timecode = rail.querySelector<HTMLElement>("[data-rail-timecode]")!;
+    const links = [...rail.querySelectorAll<HTMLAnchorElement>("[data-rail-link]")];
+
+    // ---------- Sections that actually exist ----------
+    type Section = {
+      link: HTMLAnchorElement;
+      target: HTMLElement;
+      top: number;
+      marker?: HTMLAnchorElement;
+    };
+    const sections: Section[] = [];
+    for (const link of links) {
+      const id = decodeURIComponent(link.hash.slice(1));
+      const target = id ? document.getElementById(id) : null;
+      // Recomputed on every init, so a link turns live once its section exists.
+      link.toggleAttribute("aria-disabled", !target);
+      if (target) {
+        link.removeAttribute("tabindex");
+        sections.push({ link, target, top: 0 });
+      } else {
+        link.setAttribute("aria-disabled", "true");
+        link.tabIndex = -1;
+      }
+      link.closest(".nav-item")?.classList.toggle("is-soon", !target);
+    }
+    const enabledLinks = sections.map((s) => s.link);
+
+    // One clickable point per real section, labelled like its menu entry.
+    markers.replaceChildren(
+      ...sections.map((section) => {
+        const number = section.link.querySelector(".link-number")?.textContent ?? "";
+        const title = section.link.querySelector(".link-title")?.textContent ?? "";
+        const subtitle = section.link.querySelector(".link-subtitle")?.textContent ?? "";
+        const item = document.createElement("li");
+        const marker = document.createElement("a");
+        marker.className = "rail-marker";
+        marker.href = section.link.hash;
+        marker.dataset.label = `${number} ${title}`.toUpperCase();
+        marker.setAttribute("aria-label", `Scene ${number}: ${title}${subtitle ? `, ${subtitle}` : ""}`);
+        item.append(marker);
+        section.marker = marker;
+        return item;
+      }),
+    );
+
+    // ---------- Scroll progress (one rAF per frame, passive listener) ----------
+    let maxScroll = 1;
+    let trackHeight = 0;
+    let frame = 0;
+    let lastTimecode = "";
+    let current: Section | undefined;
+
+    // Dot pitch; must match --dot-pitch in the styles.
+    const PITCH = 8;
+    let dotCount = 1;
+    // Center (px from the track top) of the dot at index i.
+    const dotY = (i: number) => i * PITCH + PITCH / 2;
+    // The dot that a progress value (0-1) lands on.
+    const dotAt = (progress: number) => Math.min(dotCount - 1, Math.round(progress * (dotCount - 1)));
+
+    function measure(): void {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      trackHeight = track.clientHeight;
+      dotCount = Math.max(1, Math.floor(trackHeight / PITCH));
+      for (const section of sections) {
+        section.top = section.target.getBoundingClientRect().top + window.scrollY;
+        // A section sits where the progress will be once it reaches the top
+        // of the screen, which is where clicking it scrolls to.
+        const progress = Math.min(1, section.top / maxScroll);
+        if (section.marker) section.marker.style.transform = `translateY(${dotY(dotAt(progress))}px)`;
+      }
+    }
+
+    function render(): void {
+      frame = 0;
+      // scrollY / (scrollHeight - viewport) so it reaches 100% at the bottom.
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const dot = dotAt(progress);
+      // Reveal the lit dots up to and including the current one. Outer moves
+      // up, inner moves down by the same amount: a clip using only transforms.
+      const reveal = Math.min(trackHeight, (dot + 1) * PITCH);
+      lit.style.transform = `translateY(${reveal - trackHeight}px)`;
+      litInner.style.transform = `translateY(${trackHeight - reveal}px)`;
+      head.style.transform = `translateY(${dotY(dot)}px)`;
+      const tc = toTimecode(progress);
+      if (tc !== lastTimecode) timecode.textContent = lastTimecode = tc;
+
+      // Current section: the last one whose top passed 40% of the viewport.
+      const line = window.scrollY + window.innerHeight * 0.4;
+      const next = [...sections].reverse().find((s) => s.top <= line);
+      for (const section of sections) {
+        section.marker?.classList.toggle("is-passed", section.top <= line);
+      }
+      if (next !== current) {
+        current?.link.removeAttribute("aria-current");
+        current?.marker?.removeAttribute("aria-current");
+        next?.link.setAttribute("aria-current", "location");
+        next?.marker?.setAttribute("aria-current", "location");
+        current = next;
+      }
+    }
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    const remeasure = () => {
+      measure();
+      schedule();
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true, signal });
+    window.addEventListener("resize", remeasure, { passive: true, signal });
+    // Content loading in (fonts, images) changes the page height.
+    const resizeObserver = new ResizeObserver(remeasure);
+    resizeObserver.observe(document.body);
+    signal.addEventListener("abort", () => {
+      resizeObserver.disconnect();
+      cancelAnimationFrame(frame);
+    });
+    remeasure();
+
+    // ---------- INDEX menu ----------
+    const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+
+    function setOpen(open: boolean, { restoreFocus = true } = {}): void {
+      if (isOpen() === open) return;
+      toggle.setAttribute("aria-expanded", String(open));
+      rail!.dataset.open = String(open);
+      panel.toggleAttribute("inert", !open);
+      if (open) {
+        // The current scene's menu link (not its ruler point, which also has aria-current).
+        (panel.querySelector<HTMLElement>("[aria-current]") ?? enabledLinks[0] ?? toggle).focus();
+      } else if (restoreFocus) {
+        toggle.focus();
+      }
+    }
+
+    toggle.addEventListener("click", () => setOpen(!isOpen()), { signal });
+    backdrop.addEventListener("click", () => setOpen(false), { signal });
+
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (!isOpen()) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setOpen(false);
+          return;
+        }
+        // Keep Tab inside the open menu: INDEX button + enabled links.
+        if (event.key === "Tab") {
+          const focusable = [toggle, ...enabledLinks];
+          const index = focusable.indexOf(document.activeElement as HTMLAnchorElement);
+          const nextIndex = event.shiftKey
+            ? (index <= 0 ? focusable.length - 1 : index - 1)
+            : (index + 1) % focusable.length;
+          event.preventDefault();
+          focusable[nextIndex].focus();
+        }
+      },
+      { signal },
+    );
+
+    function goTo(section: Section): void {
+      setOpen(false, { restoreFocus: false });
+      section.target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" });
+      history.pushState(null, "", section.link.hash);
+      // Move focus to the section so keyboard users continue from there.
+      if (!section.target.hasAttribute("tabindex")) {
+        section.target.setAttribute("tabindex", "-1");
+        section.target.dataset.railFocus = "";
+      }
+      section.target.focus({ preventScroll: true });
+    }
+
+    // Menu links and ruler points jump the same way.
+    for (const section of sections) {
+      for (const el of [section.link, section.marker]) {
+        el?.addEventListener(
+          "click",
+          (event) => {
+            event.preventDefault();
+            goTo(section);
+          },
+          { signal },
+        );
+      }
+    }
+    // Disabled ("SOON") links do nothing.
+    for (const link of links) {
+      if (link.getAttribute("aria-disabled") === "true") {
+        link.addEventListener("click", (event) => event.preventDefault(), { signal });
+      }
+    }
+  }
+
+  init();
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => controller?.abort());
+</script>
 
 <style>
   .navbar {
@@ -30,20 +312,316 @@ const navlist = [
     width: var(--navbar-width);
     height: 100%;
     display: flex;
+    flex-direction: column;
     border-left: 1px solid var(--ghost);
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
     z-index: 1000;
+    padding-block: 1.5rem;
+    gap: 1.25rem;
+  }
+
+  /* Rail surface. On a pseudo-element because backdrop-filter on .navbar
+     itself would become the containing block of the fixed INDEX panel. */
+  .navbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(16 18 21 / 0.82);
+    backdrop-filter: blur(6px);
+  }
+
+  /* Sections focused after a jump: no outline around the whole section. */
+  :global([data-rail-focus]:focus) {
+    outline: none;
+  }
+
+  /* ---------- INDEX trigger ---------- */
+
+  .rail-index {
+    all: unset;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    cursor: pointer;
+    color: var(--paper);
+    font: 500 var(--font-size-xsmall) var(--f-mono);
+    letter-spacing: var(--track-small);
+    transition: color var(--d-quick);
+  }
+
+  .rail-index:hover,
+  .rail-index[aria-expanded="true"] {
+    color: var(--white-color);
+  }
+
+  .rail-index:focus-visible,
+  .link:focus-visible {
+    outline: 1px dashed var(--safelight);
+    outline-offset: 4px;
+  }
+
+  .rail-index-icon {
+    width: 14px;
+    height: 14px;
+    border: 1px solid currentColor;
+    transition:
+      background-color var(--d-quick),
+      transform var(--d-quick);
+  }
+
+  .rail-index-icon:hover {
+    border-color: var(--safelight);
+    transform: rotate(90deg);
+  }
+
+  .rail-index[aria-expanded="true"] .rail-index-icon {
+    background: var(--safelight);
+    border-color: var(--safelight);
+  }
+
+  .rail-index-label {
+    writing-mode: vertical-rl;
+  }
+
+  /* ---------- Ruler + progress ---------- */
+
+  .rail-track {
+    --dot-pitch: 8px; /* keep in sync with PITCH in the script */
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    width: 100%;
+    min-height: 4rem;
+  }
+
+  /* Decorative layers never take clicks. The lit layer is moved up by a
+     transform and would otherwise cover the INDEX button. */
+  .rail-dots,
+  .rail-lit,
+  .rail-head {
+    pointer-events: none;
+  }
+
+  /* Dots every 8px; every 5th one (40px) is a larger "major" dot. */
+  .rail-dots {
+    position: absolute;
+    inset: 0;
+    --dot: rgb(255 255 255 / 0.3);
+    --dot-major: rgb(255 255 255 / 0.5);
+    background:
+      radial-gradient(circle, var(--dot-major) 1.6px, transparent 2.1px) 50% 16px / 40px 40px repeat-y,
+      radial-gradient(circle, var(--dot) 1px, transparent 1.5px) 50% 0 / 8px var(--dot-pitch) repeat-y;
+  }
+
+  .rail-dots--lit {
+    --dot: var(--safelight);
+    --dot-major: var(--safelight);
+    will-change: transform;
+  }
+
+  /* Clips the lit dots: moved by transforms only (see render()). */
+  .rail-lit {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform: translateY(-100%);
+    will-change: transform;
+  }
+
+  /* Current position: a glowing dot on the ruler. */
+  .rail-head {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: var(--safelight);
+    box-shadow: 0 0 8px 1px color-mix(in srgb, var(--safelight) 75%, transparent);
+    will-change: transform;
+  }
+
+  .rail-markers {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Scene point: generous 22px hit area around an 8px diamond. */
+  :global(.rail-marker) {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  :global(.rail-marker)::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--white-color);
+    background: var(--background-color);
+    rotate: 45deg;
+    transition:
+      background-color var(--d-quick),
+      border-color var(--d-quick),
+      scale var(--d-quick);
+  }
+
+  :global(.rail-marker.is-passed)::before {
+    border-color: var(--safelight);
+  }
+
+  :global(.rail-marker[aria-current])::before {
+    background: var(--safelight);
+    border-color: var(--safelight);
+    scale: 1.25;
+  }
+
+  :global(.rail-marker:hover)::before,
+  :global(.rail-marker:focus-visible)::before {
+    scale: 1.5;
+    border-color: var(--safelight);
+  }
+
+  :global(.rail-marker:focus-visible) {
+    outline: 1px dashed var(--safelight);
+    outline-offset: 0;
+  }
+
+  /* Scene name, shown to the left of the rail on hover/focus. */
+  :global(.rail-marker)::after {
+    content: attr(data-label);
+    position: absolute;
+    right: calc(100% + 0.75rem);
+    padding: 0.3rem 0.5rem;
+    white-space: nowrap;
+    font: 500 var(--font-size-xsmall) var(--f-mono);
+    letter-spacing: var(--track-small);
+    color: var(--white-color);
+    background: rgb(12 13 15 / 0.95);
+    border: 1px solid var(--ghost);
+    opacity: 0;
+    translate: 4px 0;
+    pointer-events: none;
+    transition:
+      opacity 200ms ease,
+      translate 200ms ease;
+  }
+
+  :global(.rail-marker:hover)::after,
+  :global(.rail-marker:focus-visible)::after {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* ---------- Timecode ---------- */
+
+  .rail-timecode {
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    font: 500 var(--font-size-xsmall) var(--f-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    color: var(--white-color);
+    white-space: nowrap;
+  }
+
+  /* ---------- INDEX panel ---------- */
+
+  .index-backdrop {
+    position: fixed;
+    z-index: 3;
+    inset: 0 var(--navbar-width) 0 0;
+    background: rgb(0 0 0 / 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+  }
+
+  .index-panel {
+    position: fixed;
+    z-index: 3;
+    top: 0;
+    bottom: 0;
+    right: var(--navbar-width);
+    width: min(26rem, calc(100vw - var(--navbar-width)));
+    overflow-y: auto;
+    padding: 2rem 2rem 2.5rem;
+    background: rgb(12 13 15 / 0.97);
+    border-left: 1px solid var(--ghost);
+    /* Revealed from the rail outwards. */
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition:
+      clip-path 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 450ms;
+  }
+
+  .navbar[data-open="true"] .index-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .navbar[data-open="true"] .index-panel {
+    clip-path: inset(0);
+    visibility: visible;
+    transition:
+      clip-path 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+
+  .index-heading {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--ghost);
+    font: 500 var(--font-size-xsmall) var(--f-mono);
+    letter-spacing: var(--track-small);
+    color: var(--paper);
+  }
+
+  .index-panel ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  .nav-item {
+    margin: 0.5rem 0;
+    list-style: none;
+    border-bottom: 1px solid var(--ghost);
   }
 
   .link {
-    display: block;
-    padding: 0.5rem 1rem;
+    display: grid;
+    grid-template-columns: 2.25rem 1fr auto;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding: 0.5rem 1rem 0.85rem 0;
     color: var(--white-color);
     text-decoration: none;
     font-family: var(--f-mono);
     font-weight: 500;
     font-size: var(--font-size-small);
+    cursor: pointer;
     transition: color var(--d-quick) ease-in-out;
   }
 
@@ -51,8 +629,88 @@ const navlist = [
     color: var(--safelight);
   }
 
-  .nav-item {
-    margin: 0.5rem 0;
-    list-style: none;
+  .link-number {
+    grid-row: span 2;
+    font-size: var(--font-size-xsmall);
+    color: var(--paper);
+  }
+
+  .link-title {
+    font: 900 var(--font-size-xlarge) / 1 var(--f-archivo);
+    font-stretch: 125%;
+    text-transform: uppercase;
+  }
+
+  .link-subtitle {
+    grid-column: 2;
+    font-size: var(--font-size-xsmall);
+    letter-spacing: var(--track-small);
+    color: var(--paper);
+    text-transform: uppercase;
+  }
+
+  .link-soon {
+    display: none;
+  }
+
+  .link[aria-current="location"] .link-number,
+  .link[aria-current="location"] .link-title {
+    color: var(--safelight);
+  }
+
+  /* Target not on the page yet. */
+  .is-soon .link {
+    cursor: default;
+    color: rgb(255 255 255 / 0.28);
+  }
+
+  .is-soon .link-soon {
+    display: block;
+    grid-row: 1;
+    grid-column: 3;
+    font-size: var(--font-size-xsmall);
+    letter-spacing: var(--track-small);
+    color: var(--paper);
+  }
+
+  /* ---------- Narrow screens: slimmer rail ---------- */
+
+  @media (max-width: 768px) {
+    .navbar {
+      padding-block: 1rem;
+    }
+
+    .rail-index-icon {
+      width: 12px;
+      height: 12px;
+    }
+
+    .index-panel {
+      padding: 1.5rem 1.25rem 2rem;
+    }
+
+    .link-title {
+      font-size: var(--font-size-large);
+    }
+  }
+
+  /* Short screens (landscape phones): drop the timecode to keep the ruler. */
+  @media (max-height: 520px) {
+    .rail-timecode {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.rail-marker)::before,
+    :global(.rail-marker)::after,
+    .rail-index,
+    .rail-index-icon,
+    .index-backdrop,
+    .index-panel,
+    .navbar[data-open="true"] .index-panel,
+    .link {
+      transition: none;
+    }
   }
 </style>

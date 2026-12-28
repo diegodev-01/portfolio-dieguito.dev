@@ -23,7 +23,8 @@
   --font-size-xxlarge: 3rem;
   --font-size-xxxlarge: 5rem;
   --font-size-special: 8rem;
-  --font-size-banner: min(var(--font-size-special), calc((100vw - 4rem) / 8.8));
+  /* 100vw minus the right rail (body reserves its width) and the banner padding. */
+  --font-size-banner: min(var(--font-size-special), calc((100vw - var(--navbar-width) - 4rem) / 8.8));
   /*------- Layout -------*/
   --layout-width: 90%;
   --navbar-width: 4rem;
@@ -77,6 +78,15 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* Reserve the fixed right rail (Navbar) so content never runs under it. */
+  padding-right: var(--navbar-width);
+}
+
+/* Slimmer rail on narrow screens. */
+@media (max-width: 768px) {
+  :root {
+    --navbar-width: 2.75rem;
+  }
 }
 
 main {

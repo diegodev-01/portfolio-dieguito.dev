@@ -6,7 +6,7 @@ const words = [
 ];
 ---
 
-<section class="hero" data-hero data-open="false">
+<section class="hero" id="init" data-hero data-open="false">
   <div class="hero-drawer" inert></div>
 
   <!-- Separate from the drawer so name letters can sit between the panel
@@ -518,6 +518,7 @@ const words = [
     /* Sized so the widest line (DIEGO) spans the panel. */
     font-size: min(calc((var(--panel-cqw) - 5rem) / 4.5), 24vh);
     letter-spacing: -0.01em;
+    text-align: left;
   }
 
   .hero[data-open="true"] .hero-word {
