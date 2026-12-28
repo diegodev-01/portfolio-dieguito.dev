@@ -3,8 +3,22 @@ import ScrambleText from "../ScrambleText.astro";
 ---
 
 <header class="header">
-  <ScrambleText as="h1" text="WWW.DieGuiTO.DeV" class="hero-title" />
-  <div class="blink-line"></div>
+  <div class="header-title">
+    <ScrambleText as="h1" text="WWW.DieGuiTO.DeV" class="hero-title" />
+    <div class="blink-line"></div>
+  </div>
+  <div class="header-info">
+    <div class="header-info-item">
+      <span class="record-dot"></span>
+      <p>REEL <span class="header-info-subtext">01-PORTFOLIO</span></p>
+    </div>
+    <div class="header-info-item">
+      <p>SC <span class="header-info-subtext">01-HERO</span></p>
+    </div>
+    <div class="header-info-item">
+      <p>TK <span class="header-info-subtext">V.01</span></p>
+    </div>
+  </div>
 </header>
 
 <style>
@@ -18,18 +32,74 @@ import ScrambleText from "../ScrambleText.astro";
     display: flex;
     position: fixed;
     z-index: 10;
-    width: 100%; 
+    width: 100%;
     top: 0;
     align-items: center;
+    justify-content: space-between;
     padding: 2rem;
     background: linear-gradient(rgb(0, 0, 0, 0.8), transparent);
-    /* The fixed header spans the full width; let taps on its empty gradient
-       reach the content scrolling underneath. Its own content stays live. */
     pointer-events: none;
   }
 
   .header > * {
     pointer-events: auto;
+  }
+
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--white-color);
+    font-family: var(--f-archivo);
+    font-weight: 900;
+    font-size: var(--font-size-base);
+    cursor: context-menu;
+  }
+
+  .record-dot {
+    display: block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 100%;
+    background-color: var(--safelight);
+    animation: blink-dot 2s ease-in-out infinite;
+  }
+
+  .header-info {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .header-info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--white-color);
+    font-family: var(--f-mono);
+    font-weight: 200;
+    font-size: var(--font-size-xsmall);
+  }
+
+  .header-info-subtext {
+    font-weight: 900;
+  }
+
+  @keyframes blink-dot {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      box-shadow:
+        0 0 10px color-mix(in srgb, var(--safelight, #f0583a) 90%, transparent),
+        0 0 14px color-mix(in srgb, var(--safelight, #f0583a) 45%, transparent);
+    }
+    50% {
+      opacity: 0.1;
+      transform: scale(0.88);
+      box-shadow:
+        0 0 2px color-mix(in srgb, var(--safelight, #f0583a) 25%, transparent),
+        0 0 4px transparent;
+    }
   }
 
   @media (max-width: 600px) {
