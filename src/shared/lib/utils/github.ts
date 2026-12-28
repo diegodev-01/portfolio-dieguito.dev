@@ -8,11 +8,16 @@ export type ContributionWeeks = number[][];
 const WEEKS = 53;
 const DAYS = 7;
 
-let cache: Promise<ContributionWeeks> | undefined;
+// One request per user per server process (dev re-renders the page on every request).
+const cache = new Map<string, Promise<ContributionWeeks>>();
 
 export function getContributions(user: string): Promise<ContributionWeeks> {
-  cache ??= fetchContributions(user);
-  return cache;
+  let entry = cache.get(user);
+  if (!entry) {
+    entry = fetchContributions(user);
+    cache.set(user, entry);
+  }
+  return entry;
 }
 
 async function fetchContributions(user: string): Promise<ContributionWeeks> {
@@ -36,7 +41,7 @@ async function fetchContributions(user: string): Promise<ContributionWeeks> {
     return Array.from({ length: weeks.length }, (_, i) => weeks[i] ?? Array(DAYS).fill(0));
   } catch (err) {
     console.warn(`[github] could not load contributions for ${user}:`, err);
-    cache = undefined; // retry on the next call instead of caching the failure
+    cache.delete(user); // retry on the next call instead of caching the failure
     return Array.from({ length: WEEKS }, () => Array(DAYS).fill(0));
   }
 }
