@@ -29,7 +29,9 @@ const words = [
       <span class="hud-corner hud-corner--br"></span>
       <span class="hud-reticle"></span>
       <span class="hud-label hud-label--tl">01 // DIEGO_PEREZ.RAW</span>
-      <span class="hud-label hud-label--tr"><i class="hud-dot"></i>[SYS_ACTIVE]</span>
+      <span class="hud-label hud-label--tr">
+        <i class="hud-dot"></i>[SYS_ACTIVE]
+      </span>
       <span class="hud-label hud-label--side">DIEGO.P_2026.PNG</span>
     </div>
   </div>
@@ -55,41 +57,42 @@ const words = [
         aria-expanded="false"
         data-hero-toggle
       >
-        {
-          words.map((word, w) => (
-            <>
-              {w > 0 && " "}
-              <span class:list={["hero-word", { "is-outline": word.outline }]}>
-                {[...word.text].map((char, i) => {
-                  // Depth in the open state: outline letters go in front of the
-                  // cutout, solid ones behind it.
-                  const front = w === 2 || (w === 1 && i % 2 === 1);
-                  return (
-                    <span
-                      class:list={[
-                        "hero-letter",
-                        // In the open state, letters of the middle line (the
-                        // one crossing the face) alternate solid and outline.
-                        { "is-alt": w === 1 && i % 2 === 1 },
-                        front ? "is-front" : "is-back",
-                      ]}
-                    >
-                      <span class="hero-glyph">{char}</span>
-                      {/* Solid letters get a stroke-only copy above the cutout,
+        {words.map((word, w) => (
+          <>
+            {w > 0 && " "}
+            <span class:list={["hero-word", { "is-outline": word.outline }]}>
+              {[...word.text].map((char, i) => {
+                // Depth in the open state: outline letters go in front of the
+                // cutout, solid ones behind it.
+                const front = w === 2 || (w === 1 && i % 2 === 1);
+                return (
+                  <span
+                    class:list={[
+                      "hero-letter",
+                      // In the open state, letters of the middle line (the
+                      // one crossing the face) alternate solid and outline.
+                      { "is-alt": w === 1 && i % 2 === 1 },
+                      front ? "is-front" : "is-back",
+                    ]}
+                  >
+                    <span class="hero-glyph">{char}</span>
+                    {/* Solid letters get a stroke-only copy above the cutout,
                           so their outline stays visible where the face covers
                           the fill. Hidden from assistive tech and selection. */}
-                      {!front && (
-                        <span class="hero-glyph hero-glyph--stroke" aria-hidden="true">
-                          {char}
-                        </span>
-                      )}
-                    </span>
-                  );
-                })}
-              </span>
-            </>
-          ))
-        }
+                    {!front && (
+                      <span
+                        class="hero-glyph hero-glyph--stroke"
+                        aria-hidden="true"
+                      >
+                        {char}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </span>
+          </>
+        ))}
       </button>
     </h1>
     <div class="hero-aside">
@@ -97,7 +100,9 @@ const words = [
         I'm a passionate Cloud & infrastructure engineer and full-stack
         developer creating amazing experiences
       </p>
-      <span class="hero-tag" aria-hidden="true">[CLOUD_INFRA]</span>
+      <span class="hero-tag" aria-hidden="true">
+        [CLOUD_INFRA]
+      </span>
     </div>
   </div>
 </section>
@@ -130,9 +135,11 @@ const words = [
       targets: [...letter.querySelectorAll<HTMLElement>(".hero-glyph")],
       isLetter: true,
     }));
-    if (aside) items.push({ measure: aside, targets: [aside], isLetter: false });
+    if (aside)
+      items.push({ measure: aside, targets: [aside], isLetter: false });
     const first = items.map((item) => item.measure.getBoundingClientRect());
-    for (const item of items) item.targets.forEach((el) => running.get(el)?.cancel());
+    for (const item of items)
+      item.targets.forEach((el) => running.get(el)?.cancel());
 
     hero.dataset.open = String(open);
     hero.querySelector(".hero-drawer")?.toggleAttribute("inert", !open);
@@ -157,11 +164,15 @@ const words = [
       const scale = isLetter ? from.height / last.height : 1;
 
       for (const el of targets) {
-        const start: Keyframe = { transform: `translate(${dx}px, ${dy}px) scale(${scale})` };
+        const start: Keyframe = {
+          transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+        };
         const end: Keyframe = { transform: "none" };
         // Scaling also scales the outline; counter it so outlined glyphs keep a
         // ~2px stroke while they travel. Solid glyphs (stroke 0) are left alone.
-        const stroke = isLetter ? parseFloat(getComputedStyle(el).webkitTextStrokeWidth) : 0;
+        const stroke = isLetter
+          ? parseFloat(getComputedStyle(el).webkitTextStrokeWidth)
+          : 0;
         if (stroke > 0) {
           start.webkitTextStrokeWidth = `${stroke / scale}px`;
           end.webkitTextStrokeWidth = `${stroke}px`;
@@ -183,7 +194,9 @@ const words = [
     if (hero.dataset.heroReady) return;
     hero.dataset.heroReady = "1";
     hero.querySelectorAll("[data-hero-toggle]").forEach((button) => {
-      button.addEventListener("click", () => setOpen(hero, hero.dataset.open !== "true"));
+      button.addEventListener("click", () =>
+        setOpen(hero, hero.dataset.open !== "true"),
+      );
     });
   }
 
@@ -229,6 +242,7 @@ const words = [
     color: var(--white-color);
     margin: 0;
     font-stretch: 155%;
+    text-align: center;
     letter-spacing: var(--track-base);
   }
 
@@ -309,9 +323,15 @@ const words = [
 
   .hero-drawer {
     background:
-      radial-gradient(ellipse 55% 45% at 50% 38%, rgb(255 255 255 / 0.07), transparent 70%),
-      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
-      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
+      radial-gradient(
+        ellipse 55% 45% at 50% 38%,
+        rgb(255 255 255 / 0.07),
+        transparent 70%
+      ),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px) 0 0 / 40px
+        40px,
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px) 0
+        0 / 40px 40px,
       #0c0d0f;
   }
 
@@ -321,11 +341,19 @@ const words = [
 
   /* Depth, back to front: drawer, solid fills, cutout, outlines (outline
      letters and the stroke copies of the solid ones). */
-  .hero-drawer { z-index: 0; }
-  .is-back > .hero-glyph { z-index: 1; }
-  .hero-cutout { z-index: 2; }
+  .hero-drawer {
+    z-index: 0;
+  }
+  .is-back > .hero-glyph {
+    z-index: 1;
+  }
+  .hero-cutout {
+    z-index: 2;
+  }
   .is-front > .hero-glyph,
-  .is-back > .hero-glyph--stroke { z-index: 3; }
+  .is-back > .hero-glyph--stroke {
+    z-index: 3;
+  }
 
   .hero-photo {
     width: 100%;
@@ -355,10 +383,30 @@ const words = [
     height: 22px;
     border: 0 solid rgb(255 255 255 / 0.8);
   }
-  .hud-corner--tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
-  .hud-corner--tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
-  .hud-corner--bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
-  .hud-corner--br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+  .hud-corner--tl {
+    top: 0;
+    left: 0;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+  .hud-corner--tr {
+    top: 0;
+    right: 0;
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+  .hud-corner--bl {
+    bottom: 0;
+    left: 0;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+  .hud-corner--br {
+    bottom: 0;
+    right: 0;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+  }
 
   /* Small crosshair just above the face. */
   .hud-reticle {
@@ -378,8 +426,17 @@ const words = [
     position: absolute;
     white-space: nowrap;
   }
-  .hud-label--tl { top: 0.75rem; left: 2rem; }
-  .hud-label--tr { top: 0.75rem; right: 2rem; display: flex; align-items: center; gap: 0.5rem; }
+  .hud-label--tl {
+    top: 0.75rem;
+    left: 2rem;
+  }
+  .hud-label--tr {
+    top: 0.75rem;
+    right: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .hud-label--side {
     top: 50%;
     right: 0.25rem;
@@ -396,7 +453,9 @@ const words = [
   }
 
   @keyframes hud-blink {
-    50% { opacity: 0; }
+    50% {
+      opacity: 0;
+    }
   }
 
   .hero-tab {

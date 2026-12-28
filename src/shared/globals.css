@@ -22,6 +22,9 @@
   --font-size-xxlarge: 3rem;
   --font-size-xxxlarge: 5rem;
   --font-size-special: 8rem;
+  /* Banner text: 8rem, shrunk on narrow screens so "DIEGODEV-01" (about
+     8.8em wide) fits inside the banner's 2rem side padding. */
+  --font-size-banner: min(var(--font-size-special), calc((100vw - 4rem) / 8.8));
   /*------- Layout -------*/
   --layout-width: 90%;
   /*------- Transition Times -------*/

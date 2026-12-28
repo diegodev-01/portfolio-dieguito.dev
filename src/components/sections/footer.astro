@@ -271,4 +271,53 @@ import Parallax from "../Parallax.astro";
   .get-back-up:hover {
     color: var(--safelight, currentColor);
   }
+
+  /* ---------- Tablet and phone ---------- */
+
+  /* Below ~960px "FIN" and the contact box no longer fit side by side. */
+  @media (max-width: 960px) {
+    .end-credits-section {
+      flex-direction: column;
+      gap: 2.5rem;
+      padding: 4rem 1.25rem 0;
+      /* Room for the (now smaller) banner below the content. */
+      margin-bottom: calc(var(--font-size-banner) * 1.2 + 2.5rem);
+    }
+
+    .end-word {
+      margin: 0;
+      font-size: clamp(3rem, 14vw, var(--font-size-xxxlarge));
+      /* Letter-spacing also follows the last letter; offset it so the word
+         is optically centered. */
+      margin-right: calc(-1 * var(--track-hero));
+    }
+
+    .email-link {
+      font-size: clamp(1.5rem, 8vw, var(--font-size-xxlarge));
+      overflow-wrap: anywhere;
+    }
+
+    .end-credits_social {
+      flex-wrap: wrap;
+      gap: 1rem 2rem;
+    }
+
+    .final-credits {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: 0.75rem;
+      padding-inline: 1.25rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .final-credits > :last-child {
+      justify-self: center;
+    }
+
+    .final-message {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
 </style>

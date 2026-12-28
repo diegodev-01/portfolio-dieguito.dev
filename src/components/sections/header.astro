@@ -23,6 +23,19 @@ import ScrambleText from "../ScrambleText.astro";
     align-items: center;
     padding: 2rem;
     background: linear-gradient(rgb(0, 0, 0, 0.8), transparent);
+    /* The fixed header spans the full width; let taps on its empty gradient
+       reach the content scrolling underneath. Its own content stays live. */
+    pointer-events: none;
+  }
+
+  .header > * {
+    pointer-events: auto;
+  }
+
+  @media (max-width: 600px) {
+    .header {
+      padding-inline: 1.25rem;
+    }
   }
   .blink-line::after {
     content: "_";

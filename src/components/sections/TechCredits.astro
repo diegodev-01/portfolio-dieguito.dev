@@ -61,7 +61,7 @@ const credits: Credits[] = [
 ---
 
 <Parallax
-  clamp={}
+  clamp={80}
   speed={0.15}
   axis="y"
   direction="reverse"
@@ -78,11 +78,13 @@ const credits: Credits[] = [
 </Parallax>
 
 <style>
-  .tech-credits-wrapper {
+  /* :global because the class lands on <Parallax>'s element, which isn't
+     part of this component's scope. The bottom padding is larger than the
+     parallax clamp (80px), so the list can never drift into the footer. */
+  :global(.tech-credits-wrapper) {
     position: relative;
     width: 100%;
-    overflow: hidden;
-    padding: 2rem;
+    padding: 4rem clamp(1.25rem, 5vw, 2rem) 7rem;
   }
 
   .tech-credits {
@@ -112,5 +114,23 @@ const credits: Credits[] = [
     text-align: left;
     color: var(--white-color);
     margin: 0;
+  }
+
+  @media (max-width: 600px) {
+    .tech-credits {
+      padding: 15px;
+      padding-bottom: 0;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.75rem;
+    }
+
+    .tech-credits-item {
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .tech-credits-label {
+      text-align: left;
+    }
   }
 </style>
