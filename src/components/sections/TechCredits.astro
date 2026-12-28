@@ -1,0 +1,116 @@
+---
+import Parallax from "../Parallax.astro";
+
+interface Credits {
+  label: string;
+  value: string;
+}
+
+const credits: Credits[] = [
+  {
+    label: "DIRECTED BY",
+    value: "Diego Perez",
+  },
+  {
+    label: "CLOUD & INFRASTRUCTURE",
+    value:
+      "AWS (Amplify, Lambda, S3), Cloudflare R2, GitHub Actions, Cloud Native",
+  },
+  {
+    label: "BACKEND",
+    value: "Node.js, Express, Next.js, PostgreSQL, MongoDB",
+  },
+  {
+    label: "FRONTEND",
+    value: "TypeScript, React, Astro, Angular, Tailwind",
+  },
+  {
+    label: "UI / UX",
+    value: "Figma, responsive layout, motion, accessibility",
+  },
+  {
+    label: "SYSTEMS",
+    value: "Linux, Bash, Git, GStreamer",
+  },
+  {
+    label: "OPEN SOURCE",
+    value: "flisol.bo, leanpack and fast-ts-qr on npm",
+  },
+  {
+    label: "COMMUNITY",
+    value:
+      "FLISoL Bolivia, Cloud Native Cochabamba, SCESI UMSS, AWS SBG UMSS, Hacklab Brickheads",
+  },
+  {
+    label: "BASED IN",
+    value: "Cochabamba, Bolivia",
+  },
+  {
+    label: "THIS REEL WRITTEN IN",
+    value: "Astro, TypeScript, React",
+  },
+  {
+    label: "BEST BOY",
+    value: "Tux, in a hat",
+  },
+  {
+    label: "THANKS TO",
+    value: "You for watching!",
+  },
+];
+---
+
+<Parallax
+  clamp={}
+  speed={0.15}
+  axis="y"
+  direction="reverse"
+  class="tech-credits-wrapper"
+>
+  <article class="tech-credits">
+    {credits.map((credit) => (
+      <div class="tech-credits-item">
+        <p class="tech-credits-label">{credit.label}</p>
+        <p class="tech-credits-value">{credit.value}</p>
+      </div>
+    ))}
+  </article>
+</Parallax>
+
+<style>
+  .tech-credits-wrapper {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    padding: 2rem;
+  }
+
+  .tech-credits {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 1.5rem 2rem;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    align-items: center;
+  }
+
+  .tech-credits-item {
+    display: contents;
+  }
+
+  .tech-credits-label {
+    font: 900 var(--font-size-small) var(--f-mono);
+    color: var(--safelight);
+    text-align: right;
+    margin: 0;
+  }
+
+  .tech-credits-value {
+    font: 900 var(--font-size-large) var(--f-archivo);
+    max-width: 20em;
+    text-align: left;
+    color: var(--white-color);
+    margin: 0;
+  }
+</style>
