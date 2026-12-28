@@ -22,6 +22,8 @@
   --font-size-xxlarge: 3rem;
   --font-size-xxxlarge: 5rem;
   --font-size-special: 8rem;
+  /*------- Layout -------*/
+  --layout-width: 90%;
   /*------- Transition Times -------*/
   --d-quick: 0.3s;
 }
