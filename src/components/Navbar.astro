@@ -1,9 +1,5 @@
 ---
-// Right-edge rail: INDEX menu (top), scroll ruler + progress (middle) and a
-// timecode that follows scroll (bottom). Links whose target isn't on the page
-// yet are shown as "SOON" and disabled at runtime (see the script).
 const navlist = [
-  { href: "#Menu", label: "Menu • Index" },
   { href: "#init", label: "Init • Pilot" },
   { href: "#about", label: "About • Voice Over" },
   { href: "#portfolio", label: "Portfolio • The Reel" },
@@ -12,7 +8,6 @@ const navlist = [
   { href: "#contact", label: "Contact" },
 ];
 
-// "Init • Pilot" -> title "Init", subtitle "Pilot".
 const items = navlist.map((item, i) => {
   const [title, subtitle] = item.label.split(" • ");
   return { ...item, title, subtitle, number: String(i + 1).padStart(2, "0") };
@@ -32,13 +27,11 @@ const items = navlist.map((item, i) => {
   </button>
 
   <div class="rail-track" data-rail-track>
-    <!-- Ruler of dots; the lit copy is revealed dot by dot as you scroll. -->
     <div class="rail-dots" aria-hidden="true"></div>
     <div class="rail-lit" aria-hidden="true" data-rail-lit>
       <div class="rail-dots rail-dots--lit" data-rail-lit-inner></div>
     </div>
     <span class="rail-head" aria-hidden="true" data-rail-head></span>
-    <!-- One clickable point per scene that exists on the page (filled by the script). -->
     <ul class="rail-markers" aria-label="Scenes" data-rail-markers></ul>
   </div>
 
@@ -67,7 +60,8 @@ const items = navlist.map((item, i) => {
 </nav>
 
 <script>
-  // Timecode readout: the page is treated as a reel of this length.
+  import { setScene } from "../shared/lib/scene";
+
   const REEL_SECONDS = 180;
   const FPS = 24;
 
@@ -87,8 +81,6 @@ const items = navlist.map((item, i) => {
   }
 
   function init(): void {
-    // Re-running (e.g. astro:page-load after a client navigation) drops the
-    // previous listeners first, so they never pile up.
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
@@ -106,7 +98,6 @@ const items = navlist.map((item, i) => {
     const timecode = rail.querySelector<HTMLElement>("[data-rail-timecode]")!;
     const links = [...rail.querySelectorAll<HTMLAnchorElement>("[data-rail-link]")];
 
-    // ---------- Sections that actually exist ----------
     type Section = {
       link: HTMLAnchorElement;
       target: HTMLElement;
@@ -117,7 +108,6 @@ const items = navlist.map((item, i) => {
     for (const link of links) {
       const id = decodeURIComponent(link.hash.slice(1));
       const target = id ? document.getElementById(id) : null;
-      // Recomputed on every init, so a link turns live once its section exists.
       link.toggleAttribute("aria-disabled", !target);
       if (target) {
         link.removeAttribute("tabindex");
@@ -130,7 +120,6 @@ const items = navlist.map((item, i) => {
     }
     const enabledLinks = sections.map((s) => s.link);
 
-    // One clickable point per real section, labelled like its menu entry.
     markers.replaceChildren(
       ...sections.map((section) => {
         const number = section.link.querySelector(".link-number")?.textContent ?? "";
@@ -148,19 +137,15 @@ const items = navlist.map((item, i) => {
       }),
     );
 
-    // ---------- Scroll progress (one rAF per frame, passive listener) ----------
     let maxScroll = 1;
     let trackHeight = 0;
     let frame = 0;
     let lastTimecode = "";
     let current: Section | undefined;
 
-    // Dot pitch; must match --dot-pitch in the styles.
     const PITCH = 8;
     let dotCount = 1;
-    // Center (px from the track top) of the dot at index i.
     const dotY = (i: number) => i * PITCH + PITCH / 2;
-    // The dot that a progress value (0-1) lands on.
     const dotAt = (progress: number) => Math.min(dotCount - 1, Math.round(progress * (dotCount - 1)));
 
     function measure(): void {
@@ -169,8 +154,6 @@ const items = navlist.map((item, i) => {
       dotCount = Math.max(1, Math.floor(trackHeight / PITCH));
       for (const section of sections) {
         section.top = section.target.getBoundingClientRect().top + window.scrollY;
-        // A section sits where the progress will be once it reaches the top
-        // of the screen, which is where clicking it scrolls to.
         const progress = Math.min(1, section.top / maxScroll);
         if (section.marker) section.marker.style.transform = `translateY(${dotY(dotAt(progress))}px)`;
       }
@@ -178,11 +161,8 @@ const items = navlist.map((item, i) => {
 
     function render(): void {
       frame = 0;
-      // scrollY / (scrollHeight - viewport) so it reaches 100% at the bottom.
       const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       const dot = dotAt(progress);
-      // Reveal the lit dots up to and including the current one. Outer moves
-      // up, inner moves down by the same amount: a clip using only transforms.
       const reveal = Math.min(trackHeight, (dot + 1) * PITCH);
       lit.style.transform = `translateY(${reveal - trackHeight}px)`;
       litInner.style.transform = `translateY(${trackHeight - reveal}px)`;
@@ -190,8 +170,8 @@ const items = navlist.map((item, i) => {
       const tc = toTimecode(progress);
       if (tc !== lastTimecode) timecode.textContent = lastTimecode = tc;
 
-      // Current section: the last one whose top passed 40% of the viewport.
-      const line = window.scrollY + window.innerHeight * 0.4;
+      const atBottom = window.scrollY >= maxScroll - 2;
+      const line = atBottom ? Infinity : window.scrollY + window.innerHeight * 0.4;
       const next = [...sections].reverse().find((s) => s.top <= line);
       for (const section of sections) {
         section.marker?.classList.toggle("is-passed", section.top <= line);
@@ -202,6 +182,13 @@ const items = navlist.map((item, i) => {
         next?.link.setAttribute("aria-current", "location");
         next?.marker?.setAttribute("aria-current", "location");
         current = next;
+        if (next) {
+          setScene({
+            id: next.target.id,
+            number: next.link.querySelector(".link-number")?.textContent ?? "",
+            title: next.link.querySelector(".link-title")?.textContent ?? "",
+          });
+        }
       }
     }
 
@@ -224,7 +211,6 @@ const items = navlist.map((item, i) => {
     });
     remeasure();
 
-    // ---------- INDEX menu ----------
     const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
 
     function setOpen(open: boolean, { restoreFocus = true } = {}): void {
@@ -233,7 +219,6 @@ const items = navlist.map((item, i) => {
       rail!.dataset.open = String(open);
       panel.toggleAttribute("inert", !open);
       if (open) {
-        // The current scene's menu link (not its ruler point, which also has aria-current).
         (panel.querySelector<HTMLElement>("[aria-current]") ?? enabledLinks[0] ?? toggle).focus();
       } else if (restoreFocus) {
         toggle.focus();
@@ -252,7 +237,6 @@ const items = navlist.map((item, i) => {
           setOpen(false);
           return;
         }
-        // Keep Tab inside the open menu: INDEX button + enabled links.
         if (event.key === "Tab") {
           const focusable = [toggle, ...enabledLinks];
           const index = focusable.indexOf(document.activeElement as HTMLAnchorElement);
@@ -270,7 +254,6 @@ const items = navlist.map((item, i) => {
       setOpen(false, { restoreFocus: false });
       section.target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" });
       history.pushState(null, "", section.link.hash);
-      // Move focus to the section so keyboard users continue from there.
       if (!section.target.hasAttribute("tabindex")) {
         section.target.setAttribute("tabindex", "-1");
         section.target.dataset.railFocus = "";
@@ -278,7 +261,6 @@ const items = navlist.map((item, i) => {
       section.target.focus({ preventScroll: true });
     }
 
-    // Menu links and ruler points jump the same way.
     for (const section of sections) {
       for (const el of [section.link, section.marker]) {
         el?.addEventListener(
@@ -291,7 +273,6 @@ const items = navlist.map((item, i) => {
         );
       }
     }
-    // Disabled ("SOON") links do nothing.
     for (const link of links) {
       if (link.getAttribute("aria-disabled") === "true") {
         link.addEventListener("click", (event) => event.preventDefault(), { signal });
@@ -321,8 +302,6 @@ const items = navlist.map((item, i) => {
     gap: 1.25rem;
   }
 
-  /* Rail surface. On a pseudo-element because backdrop-filter on .navbar
-     itself would become the containing block of the fixed INDEX panel. */
   .navbar::before {
     content: "";
     position: absolute;
@@ -332,12 +311,9 @@ const items = navlist.map((item, i) => {
     backdrop-filter: blur(6px);
   }
 
-  /* Sections focused after a jump: no outline around the whole section. */
   :global([data-rail-focus]:focus) {
     outline: none;
   }
-
-  /* ---------- INDEX trigger ---------- */
 
   .rail-index {
     all: unset;
@@ -389,10 +365,8 @@ const items = navlist.map((item, i) => {
     writing-mode: vertical-rl;
   }
 
-  /* ---------- Ruler + progress ---------- */
-
   .rail-track {
-    --dot-pitch: 8px; /* keep in sync with PITCH in the script */
+    --dot-pitch: 8px;
     position: relative;
     z-index: 2;
     flex: 1;
@@ -400,15 +374,12 @@ const items = navlist.map((item, i) => {
     min-height: 4rem;
   }
 
-  /* Decorative layers never take clicks. The lit layer is moved up by a
-     transform and would otherwise cover the INDEX button. */
   .rail-dots,
   .rail-lit,
   .rail-head {
     pointer-events: none;
   }
 
-  /* Dots every 8px; every 5th one (40px) is a larger "major" dot. */
   .rail-dots {
     position: absolute;
     inset: 0;
@@ -425,7 +396,6 @@ const items = navlist.map((item, i) => {
     will-change: transform;
   }
 
-  /* Clips the lit dots: moved by transforms only (see render()). */
   .rail-lit {
     position: absolute;
     inset: 0;
@@ -434,7 +404,6 @@ const items = navlist.map((item, i) => {
     will-change: transform;
   }
 
-  /* Current position: a glowing dot on the ruler. */
   .rail-head {
     position: absolute;
     top: 0;
@@ -456,7 +425,6 @@ const items = navlist.map((item, i) => {
     list-style: none;
   }
 
-  /* Scene point: generous 22px hit area around an 8px diamond. */
   :global(.rail-marker) {
     position: absolute;
     top: 0;
@@ -503,7 +471,6 @@ const items = navlist.map((item, i) => {
     outline-offset: 0;
   }
 
-  /* Scene name, shown to the left of the rail on hover/focus. */
   :global(.rail-marker)::after {
     content: attr(data-label);
     position: absolute;
@@ -529,7 +496,6 @@ const items = navlist.map((item, i) => {
     translate: 0 0;
   }
 
-  /* ---------- Timecode ---------- */
 
   .rail-timecode {
     position: relative;
@@ -544,7 +510,6 @@ const items = navlist.map((item, i) => {
     white-space: nowrap;
   }
 
-  /* ---------- INDEX panel ---------- */
 
   .index-backdrop {
     position: fixed;
@@ -673,7 +638,6 @@ const items = navlist.map((item, i) => {
     color: var(--paper);
   }
 
-  /* ---------- Narrow screens: slimmer rail ---------- */
 
   @media (max-width: 768px) {
     .navbar {
@@ -694,7 +658,6 @@ const items = navlist.map((item, i) => {
     }
   }
 
-  /* Short screens (landscape phones): drop the timecode to keep the ruler. */
   @media (max-height: 520px) {
     .rail-timecode {
       display: none;

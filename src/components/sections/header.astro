@@ -12,14 +12,44 @@ import ScrambleText from "../ScrambleText.astro";
       <span class="record-dot"></span>
       <p>REEL <span class="header-info-subtext">01-PORTFOLIO</span></p>
     </div>
+    <!-- SC follows the active section (see the script). -->
     <div class="header-info-item">
-      <p>SC <span class="header-info-subtext">01-HERO</span></p>
+      <p>
+        SC <ScrambleText
+          text="02-INIT"
+          class="header-info-subtext header-scene"
+          hover={false}
+        />
+      </p>
     </div>
     <div class="header-info-item">
       <p>TK <span class="header-info-subtext">V.01</span></p>
     </div>
   </div>
 </header>
+
+<script>
+  import { onScene } from "../../shared/lib/scene";
+
+  let controller: AbortController | null = null;
+
+  function init(): void {
+    controller?.abort();
+    controller = new AbortController();
+    const sceneEl = document.querySelector<HTMLElement>(".header-scene");
+    if (!sceneEl) return;
+    // ScrambleText re-scrambles whenever data-text changes.
+    onScene(
+      (scene) => {
+        sceneEl.dataset.text = `${scene.number}-${scene.title.toUpperCase()}`;
+      },
+      { signal: controller.signal },
+    );
+  }
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>
 
 <style>
   :global(.hero-title) {
@@ -80,8 +110,16 @@ import ScrambleText from "../ScrambleText.astro";
     font-size: var(--font-size-xsmall);
   }
 
-  .header-info-subtext {
+  /* :global because the SC value is rendered by ScrambleText, outside this
+     component's style scope. */
+  .header-info :global(.header-info-subtext) {
+    /* Equal-width digits so the readout doesn't jitter while it changes. */
+    font-variant-numeric: tabular-nums;
     font-weight: 900;
+  }
+
+  .header-info :global(.header-scene) {
+    display: inline-block;
   }
 
   @keyframes blink-dot {

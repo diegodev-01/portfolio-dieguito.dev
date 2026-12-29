@@ -89,7 +89,8 @@ const {
     if (el.dataset.scrambleInit) return;
     el.dataset.scrambleInit = '1';
 
-    const text = (el.dataset.text || el.textContent || '').trim();
+    const currentText = () => (el.dataset.text || '').trim();
+    const text = currentText() || (el.textContent || '').trim();
     const duration = Number(el.dataset.duration) || 550;
     const enableHover = el.dataset.hover !== 'false';
     if (!text) return;
@@ -97,10 +98,16 @@ const {
     scrambleText(el, text, duration);
 
     if (enableHover) {
-      const replay = () => scrambleText(el, text, Math.min(duration, 400));
+      const replay = () => scrambleText(el, currentText() || text, Math.min(duration, 400));
       el.addEventListener('mouseenter', replay);
       el.addEventListener('focus', replay);
     }
+
+    // Setting `el.dataset.text` from any script scrambles into the new text.
+    new MutationObserver(() => {
+      const next = currentText();
+      if (next) scrambleText(el, next, Math.min(duration, 400));
+    }).observe(el, { attributes: true, attributeFilter: ['data-text'] });
   });
 </script>
 

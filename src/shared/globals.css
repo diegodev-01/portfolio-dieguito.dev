@@ -43,6 +43,55 @@ html {
 
 html {
   background-color: var(--background-color);
+  /* The scrollbar keeps its own column even on pages that don't scroll, so
+     the layout (and the fixed rail beside it) never shifts. */
+  scrollbar-gutter: stable;
+}
+
+/* ---------- Scrollbar ----------
+   Skinny bar in its own dark column right of the navbar rail, separated by
+   a hairline like the rail's border. Thumb turns safelight on hover/drag. */
+:root {
+  --scrollbar-size: 6px;
+  --scrollbar-track: rgb(16 18 21);
+  --scrollbar-thumb: rgb(255 255 255 / 0.22);
+}
+
+/* Chromium and Safari: full control, including the hover state. */
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  box-shadow: inset 1px 0 0 var(--ghost);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  /* Transparent border = 1px breathing room inside the skinny column. */
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  min-height: 40px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--safelight);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
+}
+
+/* Firefox: only the standard properties exist (no thumb hover). Scoped with
+   @supports because in Chromium they would switch off the rules above. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
 }
 
 *,

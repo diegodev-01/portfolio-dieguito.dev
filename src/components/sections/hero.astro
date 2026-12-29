@@ -21,7 +21,6 @@ const words = [
       loading="lazy"
       decoding="async"
     />
-    <!-- On this layer so the cutout never covers the HUD. -->
     <div class="hero-hud" aria-hidden="true">
       <span class="hud-corner hud-corner--tl"></span>
       <span class="hud-corner hud-corner--tr"></span>
@@ -105,6 +104,11 @@ const words = [
       </span>
     </div>
   </div>
+  <div class="hero-scroll" aria-hidden="true">
+    <p class="hero-scroll-text">SCROLL TO ROLL</p>
+    <div class="hero-scroll-line"></div>
+  </div>
+  <p class="hero-footer">DISEÑO EN EVOLUCIÓN / V.01</p>
 </section>
 
 <script>
@@ -272,7 +276,7 @@ const words = [
   .hero-letter {
     display: inline-block;
     /* Anchors the stroke copy. No z-index or transform here, so the letter
-       never becomes a stacking context: its glyphs layer against the cutout. */
+           never becomes a stacking context: its glyphs layer against the cutout. */
     position: relative;
     line-height: 1;
     -webkit-text-stroke: 0 var(--white-color);
@@ -340,7 +344,7 @@ const words = [
   }
 
   /* Depth, back to front: drawer, solid fills, cutout, outlines (outline
-     letters and the stroke copies of the solid ones). */
+         letters and the stroke copies of the solid ones). */
   .hero-drawer {
     z-index: 0;
   }
@@ -512,7 +516,7 @@ const words = [
     grid-area: 1 / 1;
     align-self: end;
     /* Positioned without z-index: it must not create a stacking context, or
-       its letters couldn't sit on both sides of the cutout. */
+           its letters couldn't sit on both sides of the cutout. */
     position: relative;
     padding: 0 2.5rem 3rem;
     /* Sized so the widest line (DIEGO) spans the panel. */
@@ -590,6 +594,85 @@ const words = [
     transform: translate(var(--panel-cqw), -50%);
   }
 
+  .hero-scroll {
+    position: absolute;
+    bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--safelight);
+    font: 500 var(--font-size-xsmall) var(--f-mono);
+    letter-spacing: var(--track-small);
+  }
+
+  .hero-scroll-line {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 1px;
+    background-color: rgb(255 255 255 / 0.16);
+  }
+
+  .hero-scroll-line::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--safelight);
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+    animation: hero-scroll-load 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  @keyframes hero-scroll-load {
+    0% {
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+    45% {
+      transform-origin: left center;
+      transform: scaleX(1);
+    }
+    50% {
+      transform-origin: right center;
+      transform: scaleX(1);
+    }
+    100% {
+      transform-origin: right center;
+      transform: scaleX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-scroll-line::after {
+      animation: none;
+      transform: scaleX(1);
+    }
+  }
+  .hero-scroll-text {
+    animation: bounce 1.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes bounce {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-10px);
+    }
+  }
+
+  .hero-footer {
+    position: absolute;
+    bottom: 0.5em;
+    font: 500 var(--font-size-xsmall) var(--f-mono);
+    letter-spacing: var(--track-small);
+    color: var(--safelight);
+    text-align: right;
+    width: 100%;
+    margin: 0;
+  }
+
   @keyframes hero-fade-up {
     from {
       opacity: 0;
@@ -650,7 +733,7 @@ const words = [
     }
 
     /* At full width the shoulders cover the whole title area, so solid
-       letters behind the cutout would disappear. Bring them to the front. */
+           letters behind the cutout would disappear. Bring them to the front. */
     .is-back > .hero-glyph {
       z-index: 3;
     }
