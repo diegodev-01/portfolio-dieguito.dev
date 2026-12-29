@@ -27,7 +27,9 @@
   --font-size-banner: min(var(--font-size-special), calc((100vw - var(--navbar-width) - 4rem) / 8.8));
   /*------- Layout -------*/
   --layout-width: 90%;
+  /* Right rail on desktop; on narrow screens it becomes a bottom bar. */
   --navbar-width: 4rem;
+  --navbar-height: 0px;
   /*------- Transition Times -------*/
   --d-quick: 0.3s;
 }
@@ -127,14 +129,20 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  /* Reserve the fixed right rail (Navbar) so content never runs under it. */
+  /* Grow with the content (overrides height: 100% above), so the bottom
+     padding lands at the end of the page, not the end of the first screen. */
+  height: auto;
+  /* Reserve the fixed navbar (right rail or bottom bar) so content never
+     runs under it. */
   padding-right: var(--navbar-width);
+  padding-bottom: var(--navbar-height);
 }
 
-/* Slimmer rail on narrow screens. */
+/* Narrow screens: the navbar is a bottom bar (see Navbar.astro). */
 @media (max-width: 768px) {
   :root {
-    --navbar-width: 2.75rem;
+    --navbar-width: 0px;
+    --navbar-height: calc(3rem + env(safe-area-inset-bottom) * 0.5);
   }
 }
 

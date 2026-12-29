@@ -237,7 +237,10 @@ const words = [
     justify-content: center;
     text-align: left;
     width: 100%;
-    min-height: 100vh;
+    /* The viewport minus the bottom navbar (0 on desktop). svh: never taller
+       than the screen with mobile browser bars showing. */
+    min-height: calc(100vh - var(--navbar-height));
+    min-height: calc(100svh - var(--navbar-height));
   }
 
   .hero-title {
@@ -643,10 +646,35 @@ const words = [
     }
   }
 
+  /* Vertical version for the mobile hint: fills top to bottom, then empties. */
+  @keyframes hero-scroll-load-y {
+    0% {
+      transform-origin: center top;
+      transform: scaleY(0);
+    }
+    45% {
+      transform-origin: center top;
+      transform: scaleY(1);
+    }
+    50% {
+      transform-origin: center bottom;
+      transform: scaleY(1);
+    }
+    100% {
+      transform-origin: center bottom;
+      transform: scaleY(0);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .hero-scroll-line::after {
       animation: none;
-      transform: scaleX(1);
+      transform: none;
+    }
+
+    /* .hero prefix: this block comes before the base rule below. */
+    .hero .hero-scroll-text {
+      animation: none;
     }
   }
   .hero-scroll-text {
@@ -662,6 +690,16 @@ const words = [
     }
   }
 
+  /* Vertical hint nudges downwards, in its reading direction. */
+  @keyframes bounce-x {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(6px);
+    }
+  }
+
   .hero-footer {
     position: absolute;
     bottom: 0.5em;
@@ -671,6 +709,8 @@ const words = [
     text-align: right;
     width: 100%;
     margin: 0;
+    /* Keeps the text off the screen edge / navbar. */
+    padding-inline: clamp(1.25rem, 3vw, 2rem);
   }
 
   @keyframes hero-fade-up {
@@ -684,12 +724,44 @@ const words = [
 
   @media (max-width: 768px) {
     .hero {
-      --panel-h: 68svh;
+      /* Leaves room for the subtitle above the bottom navbar. */
+      --panel-h: calc(68svh - var(--navbar-height));
     }
 
     /* Keep the closed tab clear of the centered text. */
     .hero-tab {
       top: 85%;
+    }
+
+    /* Open: the subtitle sits low, so the scroll hint would crowd it. */
+    .hero[data-open="true"] .hero-scroll {
+      display: none;
+    }
+
+    /* Scroll hint: vertical on the right edge, reading top to bottom, with
+       the progress line running down beside the text. */
+    .hero-scroll {
+      /* Lower right: below the centered name/subtitle, above the footer line. */
+      bottom: 3rem;
+      right: 0.75rem;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 0.6rem;
+    }
+
+    .hero-scroll-text {
+      margin: 0;
+      writing-mode: vertical-rl;
+      animation-name: bounce-x;
+    }
+
+    .hero-scroll-line {
+      width: 1px;
+      height: auto;
+    }
+
+    .hero-scroll-line::after {
+      animation-name: hero-scroll-load-y;
     }
 
     .hero-drawer,
@@ -746,6 +818,12 @@ const words = [
     /* The panel is full width, so the tab stays on the left edge. */
     .hero[data-open="true"] .hero-tab {
       transform: translate(0, -50%);
+    }
+
+    .hero-footer {
+      font-size: var(--font-size-xsmall);
+      padding-inline: 1.25rem;
+      text-align: left;
     }
   }
 

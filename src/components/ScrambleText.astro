@@ -1,7 +1,7 @@
 ---
 interface Props {
   text: string;
-  as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'a';
+  as?: "h1" | "h2" | "h3" | "p" | "span" | "a";
   href?: string;
   class?: string;
   duration?: number;
@@ -10,28 +10,30 @@ interface Props {
 
 const {
   text,
-  as: Tag = 'span',
+  as: Tag = "span",
   href,
-  class: className = '',
+  class: className = "",
   duration = 550,
   hover = true,
 } = Astro.props;
 ---
 
 <Tag
-  {...(Tag === 'a' && href ? { href } : {})}
-  class:list={['scramble-text', className]}
+  {...(Tag === "a" && href ? { href } : {})}
+  class:list={["scramble-text", className]}
   data-scramble
   data-text={text}
   data-duration={duration}
-  data-hover={hover ? 'true' : 'false'}
+  data-hover={hover ? "true" : "false"}
 >
   {text}
 </Tag>
 
 <script>
-  const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*';
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*";
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
 
   function scrambleText(el: HTMLElement, finalText: string, duration = 550) {
     if (reducedMotion) {
@@ -39,12 +41,13 @@ const {
       return;
     }
 
-    const prevRaf = (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf;
+    const prevRaf = (el as HTMLElement & { _scrambleRaf?: number | null })
+      ._scrambleRaf;
     if (prevRaf) cancelAnimationFrame(prevRaf);
 
     if (!el.dataset.lockedWidth) {
       el.style.minWidth = `${el.getBoundingClientRect().width}px`;
-      el.dataset.lockedWidth = '1';
+      el.dataset.lockedWidth = "1";
     }
 
     const start = performance.now();
@@ -58,10 +61,10 @@ const {
         const progress = Math.min((now - start) / duration, 1);
         const revealed = Math.floor(progress * finalText.length);
 
-        let out = '';
+        let out = "";
         for (let i = 0; i < finalText.length; i++) {
           const ch = finalText[i];
-          if (ch === ' ' || ch === '\n') {
+          if (ch === " " || ch === "\n") {
             out += ch;
           } else if (i < revealed) {
             out += ch;
@@ -77,7 +80,8 @@ const {
           requestAnimationFrame(frame);
       } else {
         el.textContent = finalText;
-        (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf = null;
+        (el as HTMLElement & { _scrambleRaf?: number | null })._scrambleRaf =
+          null;
       }
     }
 
@@ -85,29 +89,30 @@ const {
       requestAnimationFrame(frame);
   }
 
-  document.querySelectorAll<HTMLElement>('[data-scramble]').forEach((el) => {
+  document.querySelectorAll<HTMLElement>("[data-scramble]").forEach((el) => {
     if (el.dataset.scrambleInit) return;
-    el.dataset.scrambleInit = '1';
+    el.dataset.scrambleInit = "1";
 
-    const currentText = () => (el.dataset.text || '').trim();
-    const text = currentText() || (el.textContent || '').trim();
+    const currentText = () => (el.dataset.text || "").trim();
+    const text = currentText() || (el.textContent || "").trim();
     const duration = Number(el.dataset.duration) || 550;
-    const enableHover = el.dataset.hover !== 'false';
+    const enableHover = el.dataset.hover !== "false";
     if (!text) return;
 
     scrambleText(el, text, duration);
 
     if (enableHover) {
-      const replay = () => scrambleText(el, currentText() || text, Math.min(duration, 400));
-      el.addEventListener('mouseenter', replay);
-      el.addEventListener('focus', replay);
+      const replay = () =>
+        scrambleText(el, currentText() || text, Math.min(duration, 400));
+      el.addEventListener("mouseenter", replay);
+      el.addEventListener("focus", replay);
     }
 
     // Setting `el.dataset.text` from any script scrambles into the new text.
     new MutationObserver(() => {
       const next = currentText();
       if (next) scrambleText(el, next, Math.min(duration, 400));
-    }).observe(el, { attributes: true, attributeFilter: ['data-text'] });
+    }).observe(el, { attributes: true, attributeFilter: ["data-text"] });
   });
 </script>
 
@@ -115,5 +120,11 @@ const {
   .scramble-text {
     display: inline-block;
     white-space: nowrap;
+  }
+
+  @media (max-width: 600px) {
+    .scramble-text {
+      font-size: var(--font-size-xsmall);
+    }
   }
 </style>

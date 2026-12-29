@@ -10,12 +10,15 @@ import ScrambleText from "../ScrambleText.astro";
   <div class="header-info">
     <div class="header-info-item">
       <span class="record-dot"></span>
-      <p>REEL <span class="header-info-subtext">01-PORTFOLIO</span></p>
+      <p>
+        REEL <span class="header-info-subtext">01-PORTFOLIO</span>
+      </p>
     </div>
     <!-- SC follows the active section (see the script). -->
     <div class="header-info-item">
       <p>
-        SC <ScrambleText
+        SC{" "}
+        <ScrambleText
           text="02-INIT"
           class="header-info-subtext header-scene"
           hover={false}
@@ -23,7 +26,9 @@ import ScrambleText from "../ScrambleText.astro";
       </p>
     </div>
     <div class="header-info-item">
-      <p>TK <span class="header-info-subtext">V.01</span></p>
+      <p>
+        TK <span class="header-info-subtext">V.01</span>
+      </p>
     </div>
   </div>
 </header>
@@ -38,7 +43,6 @@ import ScrambleText from "../ScrambleText.astro";
     controller = new AbortController();
     const sceneEl = document.querySelector<HTMLElement>(".header-scene");
     if (!sceneEl) return;
-    // ScrambleText re-scrambles whenever data-text changes.
     onScene(
       (scene) => {
         sceneEl.dataset.text = `${scene.number}-${scene.title.toUpperCase()}`;
@@ -104,6 +108,7 @@ import ScrambleText from "../ScrambleText.astro";
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    white-space: nowrap;
     color: var(--white-color);
     font-family: var(--f-mono);
     font-weight: 200;
@@ -140,22 +145,37 @@ import ScrambleText from "../ScrambleText.astro";
     }
   }
 
-  @media (max-width: 600px) {
-    .header {
-      padding-inline: 1.25rem;
-    }
-
-    /* Not enough room beside the logo and the right rail: keep only REEL. */
-    .header-info-item + .header-info-item {
-      display: none;
-    }
-  }
   .blink-line::after {
     content: "_";
     font-size: var(--font-size-large);
     display: inline-block;
     color: var(--safelight, #f0583a);
     animation: blink-line 1s steps(1, start) infinite;
+  }
+
+  @media (max-width: 600px) {
+    .header {
+      padding-block: 1rem;
+      padding-inline: 1.25rem;
+    }
+
+    .header-title {
+      font-size: var(--font-size-xsmall);
+    }
+
+    .header-info {
+      font-size: var(--font-size-xsmall);
+    }
+
+
+
+    .blink-line::after {
+      font-size: var(--font-size-small);
+    }
+
+    .header-info-item + .header-info-item {
+      display: none;
+    }
   }
 
   @keyframes blink-line {
