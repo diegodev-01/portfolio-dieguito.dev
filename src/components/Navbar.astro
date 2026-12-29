@@ -285,6 +285,107 @@ const items = navlist.map((item, i) => {
         link.addEventListener("click", (event) => event.preventDefault(), { signal });
       }
     }
+
+    // ---------- Scrub: drag along the ruler to scroll the page ----------
+    // Like a video timeline: finger (or mouse) position on the ruler = page
+    // position. A short tap on a scene point still jumps to that scene; a tap
+    // elsewhere on the ruler seeks there.
+    const DRAG_THRESHOLD = 6; // px before a touch counts as a drag
+    let pointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let scrubbing = false;
+    let scrubFrame = 0;
+    let pendingScroll = 0;
+
+    /** Page scroll position for a pointer position on the ruler. */
+    function scrollFor(event: PointerEvent): number {
+      const rect = track.getBoundingClientRect();
+      const offset = horizontal ? event.clientX - rect.left : event.clientY - rect.top;
+      const length = horizontal ? rect.width : rect.height;
+      return Math.min(1, Math.max(0, offset / length)) * maxScroll;
+    }
+
+    function scrubTo(top: number): void {
+      pendingScroll = top;
+      // One scroll per frame, however fast the pointer moves.
+      if (!scrubFrame) {
+        scrubFrame = requestAnimationFrame(() => {
+          scrubFrame = 0;
+          window.scrollTo({ top: pendingScroll, behavior: "instant" });
+        });
+      }
+    }
+
+    function endScrub(): void {
+      if (pointerId !== null && track.hasPointerCapture(pointerId)) track.releasePointerCapture(pointerId);
+      pointerId = null;
+      rail.classList.remove("is-scrubbing");
+    }
+
+    track.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.button !== 0 || pointerId !== null) return;
+        pointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        scrubbing = false;
+      },
+      { signal },
+    );
+
+    track.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerId !== pointerId) return;
+        if (!scrubbing) {
+          if (Math.hypot(event.clientX - startX, event.clientY - startY) < DRAG_THRESHOLD) return;
+          // Capture only once it's a drag: capturing earlier would retarget
+          // the click away from a tapped scene point.
+          scrubbing = true;
+          track.setPointerCapture(event.pointerId);
+          rail.classList.add("is-scrubbing");
+          setOpen(false, { restoreFocus: false });
+        }
+        scrubTo(scrollFor(event));
+      },
+      { signal },
+    );
+
+    track.addEventListener(
+      "pointerup",
+      (event) => {
+        if (event.pointerId !== pointerId) return;
+        const onMarker = (event.target as Element).closest(".rail-marker");
+        // Tap on the bare ruler: seek there.
+        if (!scrubbing && !onMarker) {
+          window.scrollTo({
+            top: scrollFor(event),
+            behavior: reducedMotion.matches ? "instant" : "smooth",
+          });
+        }
+        endScrub();
+      },
+      { signal },
+    );
+
+    track.addEventListener("pointercancel", endScrub, { signal });
+
+    // A drag that ends over a scene point must not also trigger its jump.
+    track.addEventListener(
+      "click",
+      (event) => {
+        if (scrubbing) {
+          event.preventDefault();
+          event.stopPropagation();
+          scrubbing = false;
+        }
+      },
+      { capture: true, signal },
+    );
+
+    signal.addEventListener("abort", () => cancelAnimationFrame(scrubFrame));
   }
 
   init();
@@ -379,6 +480,23 @@ const items = navlist.map((item, i) => {
     flex: 1;
     width: 100%;
     min-height: 4rem;
+    /* The ruler is a scrubber: the page handles the drag, not the browser. */
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* While scrubbing: grabbing cursor and a bigger playhead. */
+  .navbar.is-scrubbing .rail-track {
+    cursor: grabbing;
+  }
+
+  .navbar.is-scrubbing .rail-head {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
   }
 
   .rail-dots,
