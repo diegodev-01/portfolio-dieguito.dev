@@ -320,7 +320,7 @@ const items = navlist.map((item, i) => {
     function endScrub(): void {
       if (pointerId !== null && track.hasPointerCapture(pointerId)) track.releasePointerCapture(pointerId);
       pointerId = null;
-      rail.classList.remove("is-scrubbing");
+      rail?.classList.remove("is-scrubbing");
     }
 
     track.addEventListener(

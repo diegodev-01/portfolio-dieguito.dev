@@ -7,9 +7,30 @@ import "../shared/globals.css";
 
 interface Props {
   title: string;
+  /** Meta + link-preview description. */
+  description?: string;
+  /** Preview image path or URL (1200×630). Relative paths resolve against the site. */
+  image?: string;
+  imageAlt?: string;
+  /** Open Graph type: "website" for pages, "article" for posts. */
+  type?: "website" | "article" | "profile";
 }
 
-const { title } = Astro.props;
+const SITE_NAME = "WWW.DieGuiTO.DeV";
+
+const {
+  title,
+  description = "Diego Perez — Cloud & Infrastructure Engineer and Full-Stack Developer based in Cochabamba, Bolivia. Portfolio, stack and contact.",
+  image = "/og-preview.png",
+  imageAlt = "Diego Perez — Cloud & Infrastructure Engineer · Full-Stack Developer. REEL 01 portfolio card.",
+  type = "website",
+} = Astro.props;
+
+// Absolute URLs from `site` in astro.config.mjs. Fallback: the request URL
+// (e.g. localhost in dev), so tags are always valid absolute URLs.
+const origin = Astro.site ?? Astro.url;
+const canonicalURL = new URL(Astro.url.pathname, origin).href;
+const imageURL = new URL(image, origin).href;
 ---
 
 <html lang="en">
@@ -30,6 +51,28 @@ const { title } = Astro.props;
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+
+    <!-- Open Graph (WhatsApp, Telegram, Discord, Slack, LinkedIn…) -->
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageURL} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageURL} />
+    <meta name="twitter:image:alt" content={imageAlt} />
   </head>
   <body>
     <ContributionsBackground user="diegodev-01" />
