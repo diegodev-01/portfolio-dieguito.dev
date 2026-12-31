@@ -1,4 +1,6 @@
 ---
+import LinedTux from "../LinedTux.astro";
+
 const words = [
   { text: "I'M", outline: false },
   { text: "DIEGO", outline: true },
@@ -107,6 +109,9 @@ const words = [
   <div class="hero-scroll" aria-hidden="true">
     <p class="hero-scroll-text">SCROLL TO ROLL</p>
     <div class="hero-scroll-line"></div>
+  </div>
+  <div class="hero-tux" aria-hidden="true">
+    <LinedTux />
   </div>
   <p class="hero-footer">DISEÑO EN EVOLUCIÓN / V.01</p>
 </section>
@@ -709,8 +714,16 @@ const words = [
     text-align: right;
     width: 100%;
     margin: 0;
-    /* Keeps the text off the screen edge / navbar. */
     padding-inline: clamp(1.25rem, 3vw, 2rem);
+  }
+
+  .hero-tux {
+    position: absolute;
+    right: clamp(1.25rem, 3vw, 2rem);
+    bottom: 2.5rem;
+    z-index: 0;
+    height: clamp(140px, 42vh, 340px);
+    pointer-events: none;
   }
 
   @keyframes hero-fade-up {
@@ -815,9 +828,14 @@ const words = [
       display: none;
     }
 
-    /* The panel is full width, so the tab stays on the left edge. */
     .hero[data-open="true"] .hero-tab {
       transform: translate(0, -50%);
+    }
+
+    .hero-tux {
+      right: -10rem;
+      bottom: 0rem;
+      height: clamp(610px, 80svh, 370px);
     }
 
     .hero-footer {
